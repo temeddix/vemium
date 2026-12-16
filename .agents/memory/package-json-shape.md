@@ -16,7 +16,7 @@ leaves entry order alone; never reorder them casually.
 
 - **Standard fields only.** App repos have no `engines` field (user decision
   2026-10-18; images pin Node, [[toolchain-node-vite-plus]]). 
-- **No `packageManager`.** npm is detected from `package-lock.json`.
+- **No `packageManager`.** pnpm is detected from `pnpm-lock.yaml`.
 - **No `peerDependencies`, ever** (user preference, 2026-10-14). If something
   is needed at runtime, it goes in `dependencies`.
 - **`dependencies`** = what ships in the app bundle (`lit`, Web Awesome,
@@ -30,4 +30,4 @@ leaves entry order alone; never reorder them casually.
 - **The lint plugins** are listed with normal npm semver ranges, never
   `file:`, `link:`, tarball, or git specifiers.
 
-Refresh the lockfile with `npm install` and commit it with the change.
+Refresh the lockfile with `vp install` and commit it with the change.

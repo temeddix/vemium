@@ -1,5 +1,5 @@
 ---
-description: lit-analyzer runs from scripts/lit-check.ts, which maps "typescript" to the aliased typescript-6 devDependency; npm run lit-check in CI
+description: lit-analyzer runs from scripts/lit-check.ts, which maps "typescript" to the aliased typescript-6 devDependency; vp run lit-check in CI
 ---
 
 Applies to Lit repos that ran `cunarist/deno-lit-analyzer` under Deno.
@@ -33,7 +33,7 @@ registerHooks({
   calls its `cli()`. `project/no-asset-imports` would also accept a `.js`
   or `.mjs` package subpath, but the entry is the stable public surface; spawning the
   package's bin with `node:child_process` is the other option.
-- CI runs `npm run lit-check` as its own step.
+- CI runs `vp run lit-check` as its own step.
 - It is tooling under `scripts/`: no tests; a narrow `overrides` entry for it
   (e.g. `no-console`) is allowed if truly needed.
 

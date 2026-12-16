@@ -1,5 +1,5 @@
 ---
-description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and npm; only package.json, tsconfig.json, vite.config.ts plus a committed package-lock.json
+description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and pnpm; only package.json, tsconfig.json, vite.config.ts plus a committed pnpm-lock.yaml and pnpm-workspace.yaml
 ---
 
 ## The stack
@@ -7,7 +7,7 @@ description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and npm
 - **Runtime:** Node.js. App repos have no `engines` field (user decision
   2026-10-18): the container or runner image decides the version, so the
   Containerfile base image (`node:24-alpine`) and CI's `node-version: "24"`
-  are the pins. `npm run lit-check` runs
+  are the pins. `vp run lit-check` runs
   `node scripts/lit-check.ts`, which needs Node 22.18+ (unflagged type
   stripping and `module.registerHooks`); Node 24 satisfies it. Without
   `engines` or a `.node-version`, local `vp` uses its default Node
@@ -17,9 +17,11 @@ description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and npm
   `vp` brings its own Node, the way uv brings its own Python.
 - **Toolchain:** Vite+ (`vite-plus` devDependency, command `vp`): Vite,
   Vitest, Oxlint, Oxfmt, type checking, tsdown.
-- **Package manager:** npm everywhere. `package-lock.json` is committed in
-  apps *and* libraries (user agreed 2026-10-14: `npm ci` needs it). There is no
-  `packageManager` field; Vite+ detects npm from the lockfile.
+- **Package manager:** pnpm through vp everywhere. `pnpm-lock.yaml` is
+  committed in apps *and* libraries (user agreed 2026-10-14: a committed
+  lockfile is what CI installs from), plus a `pnpm-workspace.yaml` that
+  approves esbuild's build script. There is no `packageManager` field;
+  Vite+ detects pnpm from the lockfile.
 
 Deno is gone for good: never reintroduce `deno.json`, `deno.lock`, `Deno.*`
 APIs, `jsr:` or `npm:` import specifiers, `mod.ts` entries, or `deno task`.
@@ -42,9 +44,9 @@ The target is a short `vite.config.ts`, around 30 lines (not strict).
 | `vp test`            | Vitest; `vp test tests` runs only the top-level `tests/`    |
 | `vp build`           | Vite production build (apps)                                |
 | `vp dev`             | Vite dev server (apps)                                      |
-| `npm ci` / `npm install` | install; never another package manager                  |
+| `vp install`         | install; CI uses `--frozen-lockfile`; never another manager |
 
-`vp check`, `vp test`, `npm run lit-check`, and `vp build` must all pass
+`vp check`, `vp test`, `vp run lit-check`, and `vp build` must all pass
 before any push. CI installs the toolchain with `voidzero-dev/setup-vp`.
 
 ## Gotchas

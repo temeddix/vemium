@@ -82,7 +82,7 @@ jobs:
 
       # Check Lit templates, which the type check cannot see inside
       - name: Lit Check
-        run: npm run lit-check
+        run: vp run lit-check
 
       - name: Test
         run: vp test
