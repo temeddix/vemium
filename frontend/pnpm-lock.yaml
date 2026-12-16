@@ -9,10 +9,10 @@ importers:
   .:
     dependencies:
       '@awesome.me/webawesome':
-        specifier: ~3.5.0
+        specifier: ^3.5.0
         version: 3.5.0(@floating-ui/utils@0.2.12)(@types/react@19.3.4)
       '@lit-labs/router':
-        specifier: ~0.1.4
+        specifier: ^0.1.4
         version: 0.1.4
       '@lit/context':
         specifier: ^1.1.6
