@@ -1,14 +1,21 @@
 FROM docker.io/library/node:24-alpine AS frontend-build
+# The Alpine image has no curl or bash, which the Vite+ installer needs,
+# and VP_NODE_MANAGER=no keeps the installer from prompting, since this
+# image already pins Node.
+RUN apk add --no-cache bash curl
+ENV VP_NODE_MANAGER=no
+RUN curl -fsSL https://vite.plus | bash
+ENV PATH="/root/.local/share/vite-plus/bin:${PATH}"
 WORKDIR /app/frontend
 
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN vp install --frozen-lockfile
 
 COPY frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/scripts ./scripts
 COPY frontend/src ./src
 COPY frontend/dist ./dist
-RUN npx vp build
+RUN vp build
 
 FROM rust:1.91-trixie AS backend-build
 WORKDIR /app/backend
