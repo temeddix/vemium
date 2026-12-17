@@ -8,7 +8,7 @@ description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and pnp
   2026-10-18): the container or runner image decides the version, so the
   Containerfile base image (`node:24-alpine`) and CI's `node-version: "24"`
   are the pins. `vp run lit-check` runs
-  `node scripts/lit-check.ts`, which needs Node 22.18+ (unflagged type
+  `vp node scripts/lit-check.ts`, which needs Node 22.18+ (unflagged type
   stripping and `module.registerHooks`); Node 24 satisfies it. Without
   `engines` or a `.node-version`, local `vp` uses its default Node
   (`vp env default`).

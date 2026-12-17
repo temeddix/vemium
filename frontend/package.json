@@ -13,7 +13,7 @@
     "#types": "./src/types/index.ts"
   },
   "scripts": {
-    "lit-check": "node scripts/lit-check.ts"
+    "lit-check": "vp exec node scripts/lit-check.ts"
   },
   "dependencies": {
     "@awesome.me/webawesome": "^3.5.0",
