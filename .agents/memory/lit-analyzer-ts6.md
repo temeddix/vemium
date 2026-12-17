@@ -11,7 +11,7 @@ to it, so the rest of the toolchain is unaffected (decided 2026-10-16):
 
 ```jsonc
 // package.json
-"scripts": { "lit-check": "node scripts/lit-check.ts" },
+"scripts": { "lit-check": "vp exec node scripts/lit-check.ts" },
 "devDependencies": { "typescript-6": "npm:typescript@^6", "lit-analyzer": "..." }
 ```
 
