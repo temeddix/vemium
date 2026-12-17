@@ -36,14 +36,12 @@ jobs:
         with:
           components: clippy, rustfmt
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
+      - name: Cache Rust build
+        uses: kunobi-ninja/kache-action@v1
 
       # kreuzberg-tesseract keeps its Leptonica and Tesseract sources in
-      # target/ by default, where rust-cache strips their files on save and
-      # the next build finds empty source directories. Keep them outside.
+      # target/ by default, so the build cache can leave empty source
+      # directories behind. Keep them outside.
       - name: Cache Tesseract build
         uses: actions/cache@v4
         with:
