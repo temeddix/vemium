@@ -34,17 +34,22 @@ interface ProjectSourceCode extends TextSourceCode {
 }
 
 /**
- * The type parameters of every rule here, none of which takes options:
- * reports point at TS-ESTree nodes.
+ * The type parameters every rule here shares, without its options: reports
+ * point at TS-ESTree nodes. A rule with options extends this with its own
+ * `RuleOptions` array.
  */
-interface ProjectRuleTypes extends RuleDefinitionTypeOptions {
+interface ProjectRuleBaseTypes extends RuleDefinitionTypeOptions {
   LangOptions: LanguageOptions;
   Code: ProjectSourceCode;
-  RuleOptions: never[];
   Visitor: RuleVisitor;
   Node: TSESTree.Node;
   MessageIds: string;
   ExtRuleDocs: object;
+}
+
+/** The type parameters of a rule that takes no options, which is every rule here. */
+interface ProjectRuleTypes extends ProjectRuleBaseTypes {
+  RuleOptions: never[];
 }
 
 /** A module specifier read as a path: relative, absolute, or a `#` alias. */
