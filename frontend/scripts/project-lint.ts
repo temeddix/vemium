@@ -18,6 +18,7 @@ import type {
   LanguageOptions,
   Position,
   RuleDefinition,
+  RuleDefinitionTypeOptions,
   RuleTextEdit,
   RuleVisitor,
   TextSourceCode,
@@ -36,7 +37,7 @@ interface ProjectSourceCode extends TextSourceCode {
  * The type parameters of every rule here, none of which takes options:
  * reports point at TS-ESTree nodes.
  */
-interface ProjectRuleTypes {
+interface ProjectRuleTypes extends RuleDefinitionTypeOptions {
   LangOptions: LanguageOptions;
   Code: ProjectSourceCode;
   RuleOptions: never[];
@@ -45,9 +46,6 @@ interface ProjectRuleTypes {
   MessageIds: string;
   ExtRuleDocs: object;
 }
-
-/** A repo-local rule without options, in ESLint's standard `create` form. */
-type ProjectRule = RuleDefinition<ProjectRuleTypes>;
 
 /** A module specifier read as a path: relative, absolute, or a `#` alias. */
 const PATH_SPECIFIER_PATTERN: RegExp = /^[./#]/u;
@@ -87,7 +85,7 @@ function isAssetSource(source: string): boolean {
  * `.jsx`, `.tsx`, `.cjs`), a query string (`?raw`, `?url`), and any import or
  * export with import attributes.
  */
-const noAssetImportsRule: ProjectRule = {
+const noAssetImportsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: {
@@ -177,7 +175,7 @@ function findNonAscii(text: string): NonAsciiCharacter[] {
  * `prefer-ascii` - every character of the source is ASCII, as Deno's
  * `prefer-ascii` asked.
  */
-const preferAsciiRule: ProjectRule = {
+const preferAsciiRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: { description: "Require the source to be ASCII" },
@@ -212,7 +210,7 @@ const preferAsciiRule: ProjectRule = {
  * fires, fix the source. A directive naming this rule is skipped, so it then
  * silences nothing and fails `reportUnusedDisableDirectives`.
  */
-const noDisableCommentsRule: ProjectRule = {
+const noDisableCommentsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow lint disable and enable comments" },
@@ -240,7 +238,7 @@ const noDisableCommentsRule: ProjectRule = {
  * a member private at run time, so use `#`. A `private constructor` passes.
  * Accessors (`private accessor`) are checked too.
  */
-const noModifierPrivateRule: ProjectRule = {
+const noModifierPrivateRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: { description: "Disallow the private modifier" },
@@ -293,7 +291,7 @@ type LoopStatement =
  * `await` and `void` twins are covered by `unicorn/no-unnecessary-await`
  * and `typescript/no-meaningless-void-operator`.
  */
-const noDuplicateTypeofsRule: ProjectRule = {
+const noDuplicateTypeofsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `typeof` applied twice in a row" },
@@ -327,7 +325,7 @@ const noDuplicateTypeofsRule: ProjectRule = {
 };
 
 /** `no-empty-yield` - a `yield` with no expression, likely missing one. */
-const noEmptyYieldRule: ProjectRule = {
+const noEmptyYieldRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `yield` without an expression" },
@@ -392,7 +390,7 @@ function isNanMember(node: TSESTree.MemberExpression): boolean {
 }
 
 /** `no-nan` - a `NaN` value is usually an error; test with `Number.isNaN`. */
-const noNanRule: ProjectRule = {
+const noNanRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `NaN` as a value" },
@@ -419,7 +417,7 @@ const noNanRule: ProjectRule = {
 };
 
 /** `no-unsafe-number` - a number literal outside the safe integer range. */
-const noUnsafeNumberRule: ProjectRule = {
+const noUnsafeNumberRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: {
@@ -477,7 +475,7 @@ function trailingContinue(node: LoopStatement): TrailingContinue | null {
  * body is `continue;` is only reported: hugoalh's fix deleted the loop,
  * header side effects included.
  */
-const noUselessContinueRule: ProjectRule = {
+const noUselessContinueRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
@@ -618,7 +616,7 @@ function interfaceShape(node: TSESTree.TSInterfaceDeclaration): string {
  * `no-duplicate-interfaces` - two interfaces in one block with the same
  * name, which merge silently, or with the same shape, which could be one.
  */
-const noDuplicateInterfacesRule: ProjectRule = {
+const noDuplicateInterfacesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
@@ -662,7 +660,7 @@ const noDuplicateInterfacesRule: ProjectRule = {
 };
 
 /** `no-duplicate-types` - two type aliases in one block with the same type. */
-const noDuplicateTypesRule: ProjectRule = {
+const noDuplicateTypesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
