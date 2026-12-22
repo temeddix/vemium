@@ -864,6 +864,8 @@ const rules: DummyRuleMap = {
   "typescript/consistent-indexed-object-style": "off",
   // Collides with the explicit annotations the house style writes out.
   "typescript/no-inferrable-types": "off",
+  // Lit and DOM pass methods as handlers, so plain methods are kept.
+  "typescript/unbound-method": "off",
   // Collides with `import-structure/enforce-import-order`.
   "sort-imports": "off",
   // Collides with `import-structure/enforce-mod-file` index modules.
