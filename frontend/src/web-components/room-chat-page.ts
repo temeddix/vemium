@@ -44,6 +44,10 @@ interface DialogElement extends HTMLElement {
   open: boolean;
 }
 
+type SettingsDialogElement = HTMLElementTagNameMap["te-room-settings-dialog"];
+type ReportsDialogElement = HTMLElementTagNameMap["te-room-reports-dialog"];
+type FilesDialogElement = HTMLElementTagNameMap["te-room-files-dialog"];
+
 /** How often the paused-room countdown redraws. */
 const COUNTDOWN_INTERVAL_MS = 1000;
 
@@ -92,14 +96,11 @@ export class RoomChatPageElement extends LitElement {
 
   #imageDialogRef: Ref<DialogElement> = createRef();
 
-  #settingsDialogRef: Ref<HTMLElementTagNameMap["te-room-settings-dialog"]> =
-    createRef();
+  #settingsDialogRef: Ref<SettingsDialogElement> = createRef();
 
-  #reportsDialogRef: Ref<HTMLElementTagNameMap["te-room-reports-dialog"]> =
-    createRef();
+  #reportsDialogRef: Ref<ReportsDialogElement> = createRef();
 
-  #filesDialogRef: Ref<HTMLElementTagNameMap["te-room-files-dialog"]> =
-    createRef();
+  #filesDialogRef: Ref<FilesDialogElement> = createRef();
 
   /** Tracks the last selected code so `selectRoom` only fires on changes. */
   #lastSelectedCode: string | null = null;
@@ -113,47 +114,53 @@ export class RoomChatPageElement extends LitElement {
    */
   #pinnedToBottom = true;
 
-  storeSubscription: StoreController = new StoreController(this).track(
-    (): DashboardStore | null => this.store,
-    (next: DashboardState): void => {
-      this.dashboardState = next;
-    },
-  );
+  storeSubscription: StoreController;
 
-  scrollTracking: WindowScrollController = new WindowScrollController(
-    this,
-  ).listen((): void => {
-    const scrollTop = globalThis.scrollY;
-    const viewport = globalThis.innerHeight;
-    const total = document.documentElement.scrollHeight;
-    const distanceFromBottom = total - scrollTop - viewport;
-    this.#pinnedToBottom = distanceFromBottom < PINNED_THRESHOLD_PX;
-  });
+  scrollTracking: WindowScrollController;
 
-  countdown: IntervalController = new IntervalController(this).schedule(
-    COUNTDOWN_INTERVAL_MS,
-    (): void => {
-      this.nowMillis = Date.now();
-    },
-  );
+  countdown: IntervalController;
 
-  effects: UpdateEffectController = new UpdateEffectController(this)
-    .onConnected((): void => {
-      this.#pinnedToBottom = true;
-    })
-    .onUpdated((): void => {
-      if (this.#lastRenderedCode !== this.code) {
-        this.#lastRenderedCode = this.code;
-        this.#pinnedToBottom = true;
-      }
-      this.#syncSelection();
-      if (this.#pinnedToBottom) {
-        scrollToBottom();
-      }
-    })
-    .onDisconnected((): void => {
-      this.#lastSelectedCode = null;
+  effects: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.storeSubscription = new StoreController(this).track(
+      (): DashboardStore | null => this.store,
+      (next: DashboardState): void => {
+        this.dashboardState = next;
+      },
+    );
+    this.scrollTracking = new WindowScrollController(this).listen((): void => {
+      const scrollTop = globalThis.scrollY;
+      const viewport = globalThis.innerHeight;
+      const total = document.documentElement.scrollHeight;
+      const distanceFromBottom = total - scrollTop - viewport;
+      this.#pinnedToBottom = distanceFromBottom < PINNED_THRESHOLD_PX;
     });
+    this.countdown = new IntervalController(this).schedule(
+      COUNTDOWN_INTERVAL_MS,
+      (): void => {
+        this.nowMillis = Date.now();
+      },
+    );
+    this.effects = new UpdateEffectController(this)
+      .onConnected((): void => {
+        this.#pinnedToBottom = true;
+      })
+      .onUpdated((): void => {
+        if (this.#lastRenderedCode !== this.code) {
+          this.#lastRenderedCode = this.code;
+          this.#pinnedToBottom = true;
+        }
+        this.#syncSelection();
+        if (this.#pinnedToBottom) {
+          scrollToBottom();
+        }
+      })
+      .onDisconnected((): void => {
+        this.#lastSelectedCode = null;
+      });
+  }
 
   static override styles = css`
     :host {
@@ -514,7 +521,7 @@ export class RoomChatPageElement extends LitElement {
     `;
   }
 
-  #onOpenDetail = (customEvent: CustomEvent<RoomEvent>): void => {
+  #onOpenDetail(customEvent: CustomEvent<RoomEvent>): void {
     const event = customEvent.detail;
     const author = event.agent ?? "";
     const finishedAt =
@@ -534,9 +541,9 @@ export class RoomChatPageElement extends LitElement {
     if (dialog !== undefined) {
       dialog.open = true;
     }
-  };
+  }
 
-  #onOpenImage = (customEvent: CustomEvent<string>): void => {
+  #onOpenImage(customEvent: CustomEvent<string>): void {
     const src = customEvent.detail;
     if (src === "") {
       return;
@@ -546,41 +553,41 @@ export class RoomChatPageElement extends LitElement {
     if (dialog !== undefined) {
       dialog.open = true;
     }
-  };
+  }
 
   // -- Actions ------------------------------------------------------------
 
-  #onToggleActivation = async (): Promise<void> => {
+  async #onToggleActivation(): Promise<void> {
     const view = this.#currentView();
     if (view !== null) {
       await this.store.toggleRoomActivation(view.room);
     }
-  };
+  }
 
-  #openSettings = (): void => {
+  #openSettings(): void {
     const view = this.#currentView();
     if (view !== null) {
       this.#settingsDialogRef.value?.show(view.room);
     }
-  };
+  }
 
-  #openReports = (): void => {
+  #openReports(): void {
     this.#reportsDialogRef.value?.show();
-  };
+  }
 
-  #openFiles = async (): Promise<void> => {
+  async #openFiles(): Promise<void> {
     const view = this.#currentView();
     const dialog = this.#filesDialogRef.value;
     if (view !== null && dialog !== undefined) {
       await dialog.show(view.room.code);
     }
-  };
+  }
 
-  #onBack = (): void => {
+  #onBack(): void {
     navigateTo("/");
-  };
+  }
 
-  #onSend = async (event: CustomEvent<SendDetail>): Promise<void> => {
+  async #onSend(event: CustomEvent<SendDetail>): Promise<void> {
     const view = this.#currentView();
     if (view === null || this.sending) {
       return;
@@ -592,7 +599,7 @@ export class RoomChatPageElement extends LitElement {
     } finally {
       this.sending = false;
     }
-  };
+  }
 
   // -- Selection plumbing -------------------------------------------------
 

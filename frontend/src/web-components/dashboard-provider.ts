@@ -19,11 +19,16 @@ export class DashboardProviderElement extends LitElement {
   @property({ attribute: false })
   accessor store: DashboardStore = new DashboardStore();
 
-  lifetime: UpdateEffectController = new UpdateEffectController(
-    this,
-  ).onDisconnected((): void => {
-    this.store.dispose();
-  });
+  lifetime: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.lifetime = new UpdateEffectController(this).onDisconnected(
+      (): void => {
+        this.store.dispose();
+      },
+    );
+  }
 
   override render(): TemplateResult {
     return html`

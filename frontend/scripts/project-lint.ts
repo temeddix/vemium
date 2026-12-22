@@ -99,7 +99,7 @@ const noAssetImportsRule: ProjectRule = {
       attributes: "Import attributes are not allowed.",
     },
   },
-  create(context) {
+  create: (context) => {
     function checkSource(source: TSESTree.StringLiteral): void {
       if (isAssetSource(source.value)) {
         context.report({ node: source, messageId: "extension" });
@@ -123,7 +123,7 @@ const noAssetImportsRule: ProjectRule = {
       ImportDeclaration: checkDeclaration,
       ExportNamedDeclaration: checkDeclaration,
       ExportAllDeclaration: checkDeclaration,
-      ImportExpression(node: TSESTree.ImportExpression): void {
+      ImportExpression: (node: TSESTree.ImportExpression): void => {
         if (
           node.source.type === AST_NODE_TYPES.Literal &&
           typeof node.source.value === "string"
@@ -187,25 +187,23 @@ const preferAsciiRule: ProjectRule = {
         "Non-ASCII character '{{character}}' (U+{{codePoint}}). Use an escape sequence instead.",
     },
   },
-  create(context) {
-    return {
-      Program(_node: TSESTree.Program): void {
-        for (const { character, codePoint, index } of findNonAscii(
-          context.sourceCode.text,
-        )) {
-          const start = context.sourceCode.getLocFromIndex(index);
-          const end = context.sourceCode.getLocFromIndex(
-            index + character.length,
-          );
-          context.report({
-            loc: { start, end },
-            messageId: "nonAscii",
-            data: { character, codePoint },
-          });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    Program: (_node: TSESTree.Program): void => {
+      for (const { character, codePoint, index } of findNonAscii(
+        context.sourceCode.text,
+      )) {
+        const start = context.sourceCode.getLocFromIndex(index);
+        const end = context.sourceCode.getLocFromIndex(
+          index + character.length,
+        );
+        context.report({
+          loc: { start, end },
+          messageId: "nonAscii",
+          data: { character, codePoint },
+        });
+      }
+    },
+  }),
 };
 
 /**
@@ -223,20 +221,18 @@ const noDisableCommentsRule: ProjectRule = {
       directive: "Lint disable comments are not allowed; fix the source.",
     },
   },
-  create(context) {
-    return {
-      Program(_node: TSESTree.Program): void {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (
-            DIRECTIVE_PATTERN.test(comment.value) &&
-            !comment.value.includes(NO_DISABLE_COMMENTS_NAME)
-          ) {
-            context.report({ loc: comment.loc, messageId: "directive" });
-          }
+  create: (context) => ({
+    Program: (_node: TSESTree.Program): void => {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (
+          DIRECTIVE_PATTERN.test(comment.value) &&
+          !comment.value.includes(NO_DISABLE_COMMENTS_NAME)
+        ) {
+          context.report({ loc: comment.loc, messageId: "directive" });
         }
-      },
-    };
-  },
+      }
+    },
+  }),
 };
 
 /**
@@ -254,25 +250,23 @@ const noModifierPrivateRule: ProjectRule = {
         "Use of modifier `private` will not actually make it private; Use `#` instead.",
     },
   },
-  create(context) {
-    return {
-      MethodDefinition(node: TSESTree.MethodDefinition): void {
-        if (node.kind !== "constructor" && node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-      PropertyDefinition(node: TSESTree.PropertyDefinition): void {
-        if (node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-      AccessorProperty(node: TSESTree.AccessorProperty): void {
-        if (node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    MethodDefinition: (node: TSESTree.MethodDefinition): void => {
+      if (node.kind !== "constructor" && node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+    PropertyDefinition: (node: TSESTree.PropertyDefinition): void => {
+      if (node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+    AccessorProperty: (node: TSESTree.AccessorProperty): void => {
+      if (node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+  }),
 };
 
 // The other ports of `@hugoalh/deno-lint-rules` 0.8.3 `recommended` rules,
@@ -309,29 +303,27 @@ const noDuplicateTypeofsRule: ProjectRule = {
         'Multiple `typeof`s always return `"string"`, possibly not intended.',
     },
   },
-  create(context) {
-    return {
-      UnaryExpression(node: TSESTree.UnaryExpression): void {
-        const inner = node.argument;
-        if (
-          node.operator !== "typeof" ||
-          inner.type !== AST_NODE_TYPES.UnaryExpression ||
-          inner.operator !== "typeof"
-        ) {
-          return;
-        }
-        context.report({
-          loc: {
-            start: context.sourceCode.getLocFromIndex(node.range[0]),
-            end: context.sourceCode.getLocFromIndex(
-              node.range[0] + "typeof".length,
-            ),
-          },
-          messageId: "doubled",
-        });
-      },
-    };
-  },
+  create: (context) => ({
+    UnaryExpression: (node: TSESTree.UnaryExpression): void => {
+      const inner = node.argument;
+      if (
+        node.operator !== "typeof" ||
+        inner.type !== AST_NODE_TYPES.UnaryExpression ||
+        inner.operator !== "typeof"
+      ) {
+        return;
+      }
+      context.report({
+        loc: {
+          start: context.sourceCode.getLocFromIndex(node.range[0]),
+          end: context.sourceCode.getLocFromIndex(
+            node.range[0] + "typeof".length,
+          ),
+        },
+        messageId: "doubled",
+      });
+    },
+  }),
 };
 
 /** `no-empty-yield` - a `yield` with no expression, likely missing one. */
@@ -344,15 +336,13 @@ const noEmptyYieldRule: ProjectRule = {
       empty: "Empty `yield` is not allowed, possibly missing the expression.",
     },
   },
-  create(context) {
-    return {
-      YieldExpression(node: TSESTree.YieldExpression): void {
-        if (node.argument === null) {
-          context.report({ node, messageId: "empty" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    YieldExpression: (node: TSESTree.YieldExpression): void => {
+      if (node.argument === null) {
+        context.report({ node, messageId: "empty" });
+      }
+    },
+  }),
 };
 
 /** The name a member expression's property spells, computed or not. */
@@ -411,23 +401,21 @@ const noNanRule: ProjectRule = {
       nan: "Using `NaN` as a value is usually an error and not intended.",
     },
   },
-  create(context) {
-    return {
-      Identifier(node: TSESTree.Identifier): void {
-        if (
-          node.name === "NaN" &&
-          node.parent.type !== AST_NODE_TYPES.MemberExpression
-        ) {
-          context.report({ node, messageId: "nan" });
-        }
-      },
-      MemberExpression(node: TSESTree.MemberExpression): void {
-        if (isNanMember(node)) {
-          context.report({ node, messageId: "nan" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    Identifier: (node: TSESTree.Identifier): void => {
+      if (
+        node.name === "NaN" &&
+        node.parent.type !== AST_NODE_TYPES.MemberExpression
+      ) {
+        context.report({ node, messageId: "nan" });
+      }
+    },
+    MemberExpression: (node: TSESTree.MemberExpression): void => {
+      if (isNanMember(node)) {
+        context.report({ node, messageId: "nan" });
+      }
+    },
+  }),
 };
 
 /** `no-unsafe-number` - a number literal outside the safe integer range. */
@@ -443,19 +431,17 @@ const noUnsafeNumberRule: ProjectRule = {
         "Number literals with values equal to 2^53 or greater are too large to be represented accurately.",
     },
   },
-  create(context) {
-    return {
-      Literal(node: TSESTree.Literal): void {
-        if (
-          typeof node.value === "number" &&
-          (node.value < Number.MIN_SAFE_INTEGER ||
-            node.value > Number.MAX_SAFE_INTEGER)
-        ) {
-          context.report({ node, messageId: "unsafe" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    Literal: (node: TSESTree.Literal): void => {
+      if (
+        typeof node.value === "number" &&
+        (node.value < Number.MIN_SAFE_INTEGER ||
+          node.value > Number.MAX_SAFE_INTEGER)
+      ) {
+        context.report({ node, messageId: "unsafe" });
+      }
+    },
+  }),
 };
 
 /** A loop's trailing `continue`, and whether the fix may remove it. */
@@ -504,7 +490,7 @@ const noUselessContinueRule: ProjectRule = {
         "The statement `continue` at the end of the loop and without a label is useless.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(node: LoopStatement): void {
       const found = trailingContinue(node);
       if (found !== null) {
@@ -664,7 +650,7 @@ const noDuplicateInterfacesRule: ProjectRule = {
         "Found multiple interfaces named '{{name}}', possibly not intended.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(statements: TSESTree.Node[]): void {
       const nodes = declarationsOf(statements, isInterface);
       for (const node of duplicateGroups(nodes, interfaceShape).flat()) {
@@ -705,7 +691,7 @@ const noDuplicateTypesRule: ProjectRule = {
         "Found multiple types with the same shape, possibly mergeable.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(statements: TSESTree.Node[]): void {
       const nodes = declarationsOf(statements, isTypeAlias);
       for (const node of duplicateGroups(nodes, (each) =>
@@ -748,15 +734,13 @@ const noUselessTypeRule: ProjectRule = {
     schema: [],
     messages: { simple: "The type is too simple to need an alias." },
   },
-  create(context) {
-    return {
-      TSTypeAliasDeclaration(node: TSESTree.TSTypeAliasDeclaration): void {
-        if (isSimpleType(node.typeAnnotation)) {
-          context.report({ node, messageId: "simple" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    TSTypeAliasDeclaration: (node: TSESTree.TSTypeAliasDeclaration): void => {
+      if (isSimpleType(node.typeAnnotation)) {
+        context.report({ node, messageId: "simple" });
+      }
+    },
+  }),
 };
 
 /**
@@ -854,6 +838,8 @@ const rules: DummyRuleMap = {
   "max-params": ["error", { max: 4 }],
 
   // Off, collides with a project rule, a plugin config, or Oxfmt.
+  // Collides with `functions-robust`, which wants methods over shorthand.
+  "object-shorthand": "off",
   // Collides with `project/no-modifier-private`: no access modifiers.
   "typescript/explicit-member-accessibility": "off",
   // Collides with the house style, which writes no `readonly`.
@@ -864,6 +850,8 @@ const rules: DummyRuleMap = {
   "typescript/consistent-indexed-object-style": "off",
   // Collides with the explicit annotations the house style writes out.
   "typescript/no-inferrable-types": "off",
+  // Lit and DOM pass methods as handlers, so plain methods are kept.
+  "typescript/unbound-method": "off",
   // Collides with `import-structure/enforce-import-order`.
   "sort-imports": "off",
   // Collides with `import-structure/enforce-mod-file` index modules.

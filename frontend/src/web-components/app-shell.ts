@@ -27,31 +27,36 @@ export class AppShellElement extends LitElement {
     }
   `;
 
-  #router = new Router(this, [
-    {
-      path: "/",
-      render: (): TemplateResult =>
-        html`
+  #router: Router;
+
+  constructor() {
+    super();
+    this.#router = new Router(this, [
+      {
+        path: "/",
+        render: (): TemplateResult =>
+          html`
           <te-room-list-page></te-room-list-page>
         `,
-    },
-    {
-      path: "/settings",
-      render: (): TemplateResult =>
-        html`
+      },
+      {
+        path: "/settings",
+        render: (): TemplateResult =>
+          html`
           <te-settings-page></te-settings-page>
         `,
-    },
-    {
-      path: "/:code",
-      render: (params): TemplateResult => {
-        const code = params["code"] ?? "";
-        return html`
+      },
+      {
+        path: "/:code",
+        render: (params): TemplateResult => {
+          const code = params["code"] ?? "";
+          return html`
           <te-room-chat-page code="${code}"></te-room-chat-page>
         `;
+        },
       },
-    },
-  ]);
+    ]);
+  }
 
   override render(): TemplateResult {
     const outlet = this.#router.outlet();

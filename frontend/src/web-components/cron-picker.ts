@@ -155,7 +155,7 @@ export class CronPickerElement extends LitElement {
     `;
   }
 
-  #onChipClick = (event: Event): void => {
+  #onChipClick(event: Event): void {
     const target = event.currentTarget;
     if (!(target instanceof HTMLElement)) {
       return;
@@ -166,7 +166,7 @@ export class CronPickerElement extends LitElement {
     if (preset !== undefined) {
       this.#applyPreset(preset);
     }
-  };
+  }
 
   #applyPreset(preset: CronChoice): void {
     this.rawInput = null;
@@ -181,7 +181,7 @@ export class CronPickerElement extends LitElement {
     );
   }
 
-  #onInput = (event: InputEvent): void => {
+  #onInput(event: InputEvent): void {
     const target = event.target;
     if (
       target instanceof HTMLElement &&
@@ -190,9 +190,9 @@ export class CronPickerElement extends LitElement {
     ) {
       this.rawInput = target.value;
     }
-  };
+  }
 
-  #onBlur = (): void => {
+  #onBlur(): void {
     if (this.rawInput === null) {
       return;
     }
@@ -215,7 +215,7 @@ export class CronPickerElement extends LitElement {
         composed: true,
       }),
     );
-  };
+  }
 }
 
 /** The five fields of a cron expression, each parsed. */

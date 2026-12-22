@@ -164,7 +164,7 @@ export class CloneRoomDialogElement extends LitElement {
     `;
   }
 
-  #onConfirm = async (): Promise<void> => {
+  async #onConfirm(): Promise<void> {
     const room = this.room;
     if (room === null || this.busy) {
       return;
@@ -188,12 +188,12 @@ export class CloneRoomDialogElement extends LitElement {
         composed: true,
       }),
     );
-  };
+  }
 
-  #onCancel = (): void => {
+  #onCancel(): void {
     const dialog = this.#dialogRef.value;
     if (dialog !== undefined) {
       dialog.open = false;
     }
-  };
+  }
 }

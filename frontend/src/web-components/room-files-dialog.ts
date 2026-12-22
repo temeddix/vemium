@@ -20,14 +20,18 @@ interface DialogElement extends HTMLElement {
   open: boolean;
 }
 
+type FolderTag = "folder";
+
 interface FolderNode {
-  type: "folder";
+  type: FolderTag;
   name: string;
   children: TreeNode[];
 }
 
+type FileTag = "file";
+
 interface FileNode {
-  type: "file";
+  type: FileTag;
   name: string;
   path: string;
   sizeBytes: number;
@@ -211,7 +215,7 @@ export class RoomFilesDialogElement extends LitElement {
     this.files = files;
   }
 
-  #onTreeDblClick = (event: MouseEvent): void => {
+  #onTreeDblClick(event: MouseEvent): void {
     const code = this.roomCode;
     if (code === null) {
       return;
@@ -230,16 +234,16 @@ export class RoomFilesDialogElement extends LitElement {
     }
     const url = this.store.workspaceFileUrl(code, path);
     globalThis.open(url, "_blank", "noopener");
-  };
+  }
 
-  #onDownload = (): void => {
+  #onDownload(): void {
     const code = this.roomCode;
     if (code === null) {
       return;
     }
     const url = this.store.workspaceDownloadUrl(code);
     globalThis.open(url, "_blank", "noopener");
-  };
+  }
 }
 
 function buildTree(files: WorkspaceFile[]): FolderNode {

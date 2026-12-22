@@ -34,14 +34,17 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-explicit-types:
-        specifier: ^0.7.2
-        version: 0.7.3
+        specifier: ^0.8.0
+        version: 0.8.0
+      eslint-plugin-functions-robust:
+        specifier: ^0.3.0
+        version: 0.3.0
       eslint-plugin-import-structure:
         specifier: ^0.13.0
         version: 0.13.0
       eslint-plugin-lit-robust:
-        specifier: ^0.11.0
-        version: 0.11.1
+        specifier: ^0.15.0
+        version: 0.15.0
       lit-analyzer:
         specifier: ^2.0.3
         version: 2.0.3
@@ -1193,8 +1196,17 @@ packages:
     resolution: {integrity: sha512-vbRorB5FUQWvla16U8R/qgaFIya2qGzwDrNmCZuYKrbdSUMG6I1ZCGQRefkRVhuOkIGVne7BQ35DSfo1qvJqFg==}
     engines: {node: '>=0.8.0'}
 
-  eslint-plugin-explicit-types@0.7.3:
-    resolution: {integrity: sha512-YOes3M92IeKQMoT1uuV/sLnziuSauDzIpbk9RSZwre5yDlf8xWt2JGEYDoZvJJa3irsuUm/hQdZKuStO3zCOcQ==}
+  eslint-plugin-explicit-types@0.8.0:
+    resolution: {integrity: sha512-ELoimF0WbyPf2rI/lej5SnlJSy9B0JBZTfgTcsqCkoXmDhUJ6IO3POXjkVu0qLc0si38Y4rdL6pFJNjy5dqp7Q==}
+    engines: {node: '>=22.18'}
+    peerDependencies:
+      eslint: '>=9'
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+
+  eslint-plugin-functions-robust@0.3.0:
+    resolution: {integrity: sha512-2nicnfX5MaolNnFa4IqjtuChG1MvsNYbehVSRDylDbSyj7w29GZjtX68enTuxqW6EcUtyIRFWjLl5V55aeYT/A==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -1211,8 +1223,8 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-lit-robust@0.11.1:
-    resolution: {integrity: sha512-25RxpnilStdXI9LCK6TpmUq9RnN4fWfUWDv6uR/bCshb85mbPG2nrnukQxjwjWmWjp8HbUMGw5jJP/ela6+Dpw==}
+  eslint-plugin-lit-robust@0.15.0:
+    resolution: {integrity: sha512-aEszP+wYbmDwbQyLpwyY7w2qkJ0coH7xwHMh1tjc1llpVlwCVQxXBJ2UDwnMIP8togvta9BPuW+b9fMnWGCcYg==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -2459,7 +2471,11 @@ snapshots:
 
   escape-string-regexp@1.0.5: {}
 
-  eslint-plugin-explicit-types@0.7.3:
+  eslint-plugin-explicit-types@0.8.0:
+    dependencies:
+      '@eslint/core': 0.17.0
+
+  eslint-plugin-functions-robust@0.3.0:
     dependencies:
       '@eslint/core': 0.17.0
 
@@ -2467,7 +2483,7 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
 
-  eslint-plugin-lit-robust@0.11.1:
+  eslint-plugin-lit-robust@0.15.0:
     dependencies:
       '@eslint/core': 0.17.0
       oxc-parser: 0.154.0

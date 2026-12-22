@@ -148,32 +148,38 @@ export class SettingsPageElement extends LitElement {
   @state()
   accessor form: SettingsForm | null = null;
 
-  #lowModels: ModelListController = new ModelListController(this).forTier(
-    "LOW",
-    (): DashboardStore => this.store,
-  );
+  #lowModels: ModelListController;
 
-  #highModels: ModelListController = new ModelListController(this).forTier(
-    "HIGH",
-    (): DashboardStore => this.store,
-  );
+  #highModels: ModelListController;
 
-  storeSubscription: StoreController = new StoreController(this).track(
-    (): DashboardStore | null => this.store,
-    (next: DashboardState): void => {
-      this.dashboardState = next;
-    },
-  );
+  storeSubscription: StoreController;
 
-  effects: UpdateEffectController = new UpdateEffectController(this).onUpdated(
-    (): void => {
+  effects: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.#lowModels = new ModelListController(this).forTier(
+      "LOW",
+      (): DashboardStore => this.store,
+    );
+    this.#highModels = new ModelListController(this).forTier(
+      "HIGH",
+      (): DashboardStore => this.store,
+    );
+    this.storeSubscription = new StoreController(this).track(
+      (): DashboardStore | null => this.store,
+      (next: DashboardState): void => {
+        this.dashboardState = next;
+      },
+    );
+    this.effects = new UpdateEffectController(this).onUpdated((): void => {
       this.#seedFormIfNeeded();
       if (this.form !== null) {
         this.#lowModels.schedule(this.form.low);
         this.#highModels.schedule(this.form.high);
       }
-    },
-  );
+    });
+  }
 
   static override styles = css`
     :host {
@@ -501,32 +507,32 @@ export class SettingsPageElement extends LitElement {
     this.form = withTierConfig(form, tier, update(tierConfig(form, tier)));
   }
 
-  #onApiTypeChange = (event: Event): void => {
+  #onApiTypeChange(event: Event): void {
     const value = readInputValue(event.target);
     if (isApiType(value)) {
       this.#updateTier(event, (config) => withApiType(config, value));
     }
-  };
+  }
 
-  #onApiKeyInput = (event: Event): void => {
+  #onApiKeyInput(event: Event): void {
     const value = readInputValue(event.target);
     this.#updateTier(event, (config) => ({
       ...config,
       apiKey: value === "" ? null : value,
     }));
-  };
+  }
 
-  #onBaseUrlInput = (event: Event): void => {
+  #onBaseUrlInput(event: Event): void {
     const baseUrl = readInputValue(event.target);
     this.#updateTier(event, (config) => ({ ...config, baseUrl }));
-  };
+  }
 
-  #onModelInput = (event: Event): void => {
+  #onModelInput(event: Event): void {
     const model = readInputValue(event.target);
     this.#updateTier(event, (config) => ({ ...config, model }));
-  };
+  }
 
-  #onResetClick = (): void => {
+  #onResetClick(): void {
     const settings = this.dashboardState?.settings ?? null;
     if (settings === null) {
       this.form = { low: { ...EMPTY_PROVIDER }, high: { ...EMPTY_PROVIDER } };
@@ -536,9 +542,9 @@ export class SettingsPageElement extends LitElement {
       low: { ...settings.low },
       high: { ...settings.high },
     };
-  };
+  }
 
-  #onSaveClick = async (): Promise<void> => {
+  async #onSaveClick(): Promise<void> {
     if (this.form === null) {
       return;
     }
@@ -550,11 +556,11 @@ export class SettingsPageElement extends LitElement {
     if (ok) {
       this.#onBack();
     }
-  };
+  }
 
-  #onBack = (): void => {
+  #onBack(): void {
     navigateTo("/");
-  };
+  }
 }
 
 /** The API key field of a tier, with help text for its provider. */

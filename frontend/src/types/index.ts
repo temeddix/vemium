@@ -116,6 +116,8 @@ export interface RoomReport {
 
 // -- WebSocket events -----------------------------------------------------
 
+type WsSnapshotTag = "SNAPSHOT";
+
 /**
  * First frame on every connect. Carries the room state, the persisted
  * event log (including any rows still streaming - their `completedAt` is
@@ -123,21 +125,27 @@ export interface RoomReport {
  * and the report list.
  */
 export interface WsSnapshot {
-  type: "SNAPSHOT";
+  type: WsSnapshotTag;
   room: Room;
   events: RoomEvent[];
   reports: RoomReport[];
 }
 
+type WsRoomStateTag = "ROOM_STATE";
+
 export interface WsRoomState {
-  type: "ROOM_STATE";
+  type: WsRoomStateTag;
   state: RoomState;
 }
 
+type WsDebateStateTag = "DEBATE_STATE";
+
 export interface WsDebateState {
-  type: "DEBATE_STATE";
+  type: WsDebateStateTag;
   state: DebateState;
 }
+
+type WsRowAddedTag = "ROW_ADDED";
 
 /**
  * A new row appeared. The full row is sent so the client renders it
@@ -145,21 +153,25 @@ export interface WsDebateState {
  * one-shot user message) or still streaming (`completedAt === null`).
  */
 export interface WsRowAdded {
-  type: "ROW_ADDED";
+  type: WsRowAddedTag;
   event: RoomEvent;
 }
 
+type WsRowDeltaTag = "ROW_DELTA";
+
 /** Appends to a streaming row's `content` and/or `detail`. */
 export interface WsRowDelta {
-  type: "ROW_DELTA";
+  type: WsRowDeltaTag;
   id: number;
   contentDelta?: string;
   detailDelta?: string;
 }
 
+type WsRowFinishedTag = "ROW_FINISHED";
+
 /** Streaming row reached terminal state. Carries the final body. */
 export interface WsRowFinished {
-  type: "ROW_FINISHED";
+  type: WsRowFinishedTag;
   id: number;
   content: string;
   detail: string;
@@ -167,20 +179,26 @@ export interface WsRowFinished {
   completedAt: string;
 }
 
+type WsReportStartedTag = "REPORT_STARTED";
+
 export interface WsReportStarted {
-  type: "REPORT_STARTED";
+  type: WsReportStartedTag;
   reportId: string;
   sequence: number;
 }
 
+type WsReportTokenTag = "REPORT_TOKEN";
+
 export interface WsReportToken {
-  type: "REPORT_TOKEN";
+  type: WsReportTokenTag;
   reportId: string;
   delta: string;
 }
 
+type WsReportCompletedTag = "REPORT_COMPLETED";
+
 export interface WsReportCompleted {
-  type: "REPORT_COMPLETED";
+  type: WsReportCompletedTag;
   reportId: string;
   sequence: number;
   content: string;
@@ -450,8 +468,10 @@ export function isWorkspaceFilesResponse(
   );
 }
 
+type WsEventType = WsEvent["type"];
+
 /** Every `type` tag the backend's `WsEvent` frames carry. */
-const WS_EVENT_TYPES: WsEvent["type"][] = [
+const WS_EVENT_TYPES: WsEventType[] = [
   "SNAPSHOT",
   "ROOM_STATE",
   "DEBATE_STATE",

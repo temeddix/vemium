@@ -7,9 +7,8 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
  */
 export class IntervalController implements ReactiveController {
   #intervalMs: number = 0;
-  #onTick: () => void = (): void => {
-    // Nothing ticks until `schedule` is called.
-  };
+  // Nothing ticks until `schedule` is called.
+  #onTick: (() => void) | null = null;
   #timer: number | null = null;
 
   constructor(host: ReactiveControllerHost) {
@@ -24,8 +23,12 @@ export class IntervalController implements ReactiveController {
   }
 
   hostConnected(): void {
-    this.#onTick();
-    this.#timer = setInterval(this.#onTick, this.#intervalMs);
+    const onTick = this.#onTick;
+    if (onTick === null) {
+      return;
+    }
+    onTick();
+    this.#timer = setInterval(onTick, this.#intervalMs);
   }
 
   hostDisconnected(): void {
