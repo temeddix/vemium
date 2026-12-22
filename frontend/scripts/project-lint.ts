@@ -775,7 +775,7 @@ const rules: DummyRuleMap = {
     "error",
     { max: 2048, skipBlankLines: false, skipComments: false },
   ],
-  complexity: ["error", { max: 30 }],
+  complexity: "error",
   "max-depth": ["error", { max: 3 }],
   "max-lines-per-function": ["error", { max: 69 }],
   "max-nested-callbacks": ["error", { max: 2 }],
