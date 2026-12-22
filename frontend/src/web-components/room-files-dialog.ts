@@ -20,7 +20,7 @@ interface DialogElement extends HTMLElement {
   open: boolean;
 }
 
-type FolderTag = "folder";
+type FolderTag = "FOLDER";
 
 interface FolderNode {
   type: FolderTag;
@@ -28,7 +28,7 @@ interface FolderNode {
   children: TreeNode[];
 }
 
-type FileTag = "file";
+type FileTag = "FILE";
 
 interface FileNode {
   type: FileTag;
@@ -179,7 +179,7 @@ export class RoomFilesDialogElement extends LitElement {
   }
 
   #renderNode(node: TreeNode): TemplateResult {
-    if (node.type === "folder") {
+    if (node.type === "FOLDER") {
       const children = node.children.map((child) => this.#renderNode(child));
       return html`
         <wa-tree-item>
@@ -247,7 +247,7 @@ export class RoomFilesDialogElement extends LitElement {
 }
 
 function buildTree(files: WorkspaceFile[]): FolderNode {
-  const root: FolderNode = { type: "folder", name: "", children: [] };
+  const root: FolderNode = { type: "FOLDER", name: "", children: [] };
   const sorted = files.toSorted((left, right) =>
     left.path.localeCompare(right.path),
   );
@@ -268,14 +268,14 @@ function insertFile(root: FolderNode, file: WorkspaceFile): void {
   for (const segment of segments) {
     const existing = cursor.children.find(
       (child): child is FolderNode =>
-        child.type === "folder" && child.name === segment,
+        child.type === "FOLDER" && child.name === segment,
     );
     if (existing !== undefined) {
       cursor = existing;
       continue;
     }
     const folder: FolderNode = {
-      type: "folder",
+      type: "FOLDER",
       name: segment,
       children: [],
     };
@@ -283,7 +283,7 @@ function insertFile(root: FolderNode, file: WorkspaceFile): void {
     cursor = folder;
   }
   cursor.children.push({
-    type: "file",
+    type: "FILE",
     name: fileName,
     path: file.path,
     sizeBytes: file.sizeBytes,
@@ -294,12 +294,12 @@ function insertFile(root: FolderNode, file: WorkspaceFile): void {
 function sortFolder(folder: FolderNode): void {
   folder.children.sort((left, right) => {
     if (left.type !== right.type) {
-      return left.type === "folder" ? -1 : 1;
+      return left.type === "FOLDER" ? -1 : 1;
     }
     return left.name.localeCompare(right.name);
   });
   for (const child of folder.children) {
-    if (child.type === "folder") {
+    if (child.type === "FOLDER") {
       sortFolder(child);
     }
   }

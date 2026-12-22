@@ -34,11 +34,11 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-explicit-types:
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: ^0.9.0
+        version: 0.9.0
       eslint-plugin-functions-robust:
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.3.1
+        version: 0.3.1
       eslint-plugin-import-structure:
         specifier: ^0.13.0
         version: 0.13.0
@@ -1196,8 +1196,8 @@ packages:
     resolution: {integrity: sha512-vbRorB5FUQWvla16U8R/qgaFIya2qGzwDrNmCZuYKrbdSUMG6I1ZCGQRefkRVhuOkIGVne7BQ35DSfo1qvJqFg==}
     engines: {node: '>=0.8.0'}
 
-  eslint-plugin-explicit-types@0.8.0:
-    resolution: {integrity: sha512-ELoimF0WbyPf2rI/lej5SnlJSy9B0JBZTfgTcsqCkoXmDhUJ6IO3POXjkVu0qLc0si38Y4rdL6pFJNjy5dqp7Q==}
+  eslint-plugin-explicit-types@0.9.0:
+    resolution: {integrity: sha512-QzRXyKSJhOrusWfcMYuHmgemFCIP0W6ZZUlAqbMfCQfvosm8IhjgcBlLEHb+hN5KZPAjYvjK6lfCbNqwCX/rOQ==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -1205,8 +1205,8 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-functions-robust@0.3.0:
-    resolution: {integrity: sha512-2nicnfX5MaolNnFa4IqjtuChG1MvsNYbehVSRDylDbSyj7w29GZjtX68enTuxqW6EcUtyIRFWjLl5V55aeYT/A==}
+  eslint-plugin-functions-robust@0.3.1:
+    resolution: {integrity: sha512-/O11sNjXTtsMUoYdijfVlWE8CFzHrXgoJG99cLStGTET5rGm+JLugqFK+OdcqsR6jjB06HzIz1syrzeknZPmfQ==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -2471,11 +2471,11 @@ snapshots:
 
   escape-string-regexp@1.0.5: {}
 
-  eslint-plugin-explicit-types@0.8.0:
+  eslint-plugin-explicit-types@0.9.0:
     dependencies:
       '@eslint/core': 0.17.0
 
-  eslint-plugin-functions-robust@0.3.0:
+  eslint-plugin-functions-robust@0.3.1:
     dependencies:
       '@eslint/core': 0.17.0
 
