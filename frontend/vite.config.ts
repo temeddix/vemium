@@ -22,8 +22,6 @@ export default defineConfig({
     // One bundle on purpose: index.html loads `js/bundle.js` alone.
     chunkSizeWarningLimit: 1024,
   },
-  // The frontend has no Vitest tests yet; CI still runs `vp test`.
-  test: { passWithNoTests: true },
   fmt: {
     printWidth: 80,
     quoteProps: "preserve",
