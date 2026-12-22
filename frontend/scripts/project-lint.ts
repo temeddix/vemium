@@ -802,6 +802,8 @@ const rules: DummyRuleMap = {
   "typescript/no-inferrable-types": "off",
   // Lit and DOM pass methods as handlers, so plain methods are kept.
   "typescript/unbound-method": "off",
+  // `import-structure/no-duplicate-import-source` covers it.
+  "no-duplicate-imports": "off",
   // Collides with `import-structure/enforce-import-order`.
   "sort-imports": "off",
   // Collides with `import-structure/enforce-mod-file` index modules.
