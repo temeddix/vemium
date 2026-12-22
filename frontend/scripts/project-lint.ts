@@ -39,7 +39,7 @@ interface ProjectSourceCode extends TextSourceCode {
 interface ProjectRuleTypes {
   LangOptions: LanguageOptions;
   Code: ProjectSourceCode;
-  RuleOptions: [];
+  RuleOptions: never[];
   Visitor: RuleVisitor;
   Node: TSESTree.Node;
   MessageIds: string;
