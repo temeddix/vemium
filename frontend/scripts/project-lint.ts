@@ -4,8 +4,8 @@
  * opt-in rule), `no-disable-comments` and `no-asset-imports` (the
  * explicit-types template), and ports of hugoalh's `no-modifier-private`,
  * `no-duplicate-interfaces`, `no-duplicate-typeofs`, `no-duplicate-types`,
- * `no-empty-yield`, `no-nan`, `no-unsafe-number`, `no-useless-continue`, and
- * `no-useless-type`, copied from eslint-plugin-import-structure's scripts.
+ * `no-empty-yield`, `no-nan`, `no-unsafe-number`, and `no-useless-continue`,
+ * copied from eslint-plugin-import-structure's scripts.
  * `no-enum` is `explicit-types/no-enum`; the other hugoalh rules map to
  * Oxlint built-ins in `configs.project`.
  *
@@ -530,23 +530,6 @@ const UNORDERED_TYPES: ReadonlySet<string> = new Set<string>([
   "TSIntersectionType",
 ]);
 
-/** Type annotations too simple for an alias of their own (`no-useless-type`). */
-const SIMPLE_TYPES: ReadonlySet<string> = new Set<string>([
-  "TSAnyKeyword",
-  "TSBigIntKeyword",
-  "TSBooleanKeyword",
-  "TSIntrinsicKeyword",
-  "TSNeverKeyword",
-  "TSNullKeyword",
-  "TSNumberKeyword",
-  "TSObjectKeyword",
-  "TSStringKeyword",
-  "TSSymbolKeyword",
-  "TSUndefinedKeyword",
-  "TSUnknownKeyword",
-  "TSVoidKeyword",
-]);
-
 /** Each item serialized, sorted, for `serialize`'s unordered lists. */
 function sortedTexts(items: unknown[]): string[] {
   const texts = items.map((item) => serialize(item));
@@ -711,38 +694,6 @@ const noDuplicateTypesRule: ProjectRule = {
   },
 };
 
-/** Whether a type is too simple to need an alias: a keyword, literal, or bare name. */
-function isSimpleType(node: TSESTree.TypeNode): boolean {
-  if (SIMPLE_TYPES.has(node.type)) {
-    return true;
-  }
-  if (node.type === AST_NODE_TYPES.TSLiteralType) {
-    return node.literal.type === AST_NODE_TYPES.Literal;
-  }
-  return (
-    node.type === AST_NODE_TYPES.TSTypeReference &&
-    node.typeName.type === AST_NODE_TYPES.Identifier &&
-    node.typeArguments === undefined
-  );
-}
-
-/** `no-useless-type` - a type alias for a keyword, literal, or bare type name. */
-const noUselessTypeRule: ProjectRule = {
-  meta: {
-    type: "suggestion",
-    docs: { description: "Disallow type aliases too simple to need a name" },
-    schema: [],
-    messages: { simple: "The type is too simple to need an alias." },
-  },
-  create: (context) => ({
-    TSTypeAliasDeclaration: (node: TSESTree.TSTypeAliasDeclaration): void => {
-      if (isSimpleType(node.typeAnnotation)) {
-        context.report({ node, messageId: "simple" });
-      }
-    },
-  }),
-};
-
 /**
  * This frontend's own rule list, spread by `vite.config.ts` after the plugin
  * configs. Every Oxlint category but `nursery` is on there, so this holds
@@ -760,7 +711,6 @@ const rules: DummyRuleMap = {
   "project/no-nan": "error",
   "project/no-unsafe-number": "error",
   "project/no-useless-continue": "error",
-  "project/no-useless-type": "error",
   "project/prefer-ascii": "error",
 
   // Option tweaks on rules the categories in `vite.config.ts` turn on.
@@ -963,7 +913,6 @@ export const projectLint = {
     "no-nan": noNanRule,
     "no-unsafe-number": noUnsafeNumberRule,
     "no-useless-continue": noUselessContinueRule,
-    "no-useless-type": noUselessTypeRule,
     "prefer-ascii": preferAsciiRule,
   },
   configs: { project: { rules } },

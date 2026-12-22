@@ -86,7 +86,7 @@ plugin's `enforce-import-order` is the only import sorter; Oxfmt's
 - **hugoalh ports** (2026-10-19), copied from eslint-plugin-import-structure's
   scripts with the same behavior: `project/no-duplicate-typeofs`,
   `no-empty-yield`, `no-nan`, `no-unsafe-number`, `no-useless-continue`,
-  `no-duplicate-interfaces`, `no-duplicate-types`, `no-useless-type`;
+  `no-duplicate-interfaces`, `no-duplicate-types`;
   `no-enum` is `explicit-types/no-enum` (via `configs.all`). Not
   `no-duplicate-awaits`/`voids`: `unicorn/no-unnecessary-await` and
   `typescript/no-meaningless-void-operator` cover them. A `NaN` sentinel
