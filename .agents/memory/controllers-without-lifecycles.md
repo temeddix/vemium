@@ -9,15 +9,22 @@ The `eslint-plugin-lit-robust` `all` config bans every lifecycle override
 `host-constructor` insists a reactive controller's constructor is exactly
 `constructor(host: ReactiveControllerHost)`. So the frontend moves that work
 into controllers in `frontend/src/web-components/`, each wired by a
-chainable method that returns `this`:
+chainable method that returns `this`. A component creates its controllers in
+its constructor, since `functions-robust/arrow-in-function-body` bans arrows
+in class field initializers:
 
 ```ts
-storeSubscription: StoreController = new StoreController(this).track(
-  (): DashboardStore | null => this.store,
-  (next: DashboardState): void => {
-    this.dashboardState = next;
-  },
-);
+storeSubscription: StoreController;
+
+constructor() {
+  super();
+  this.storeSubscription = new StoreController(this).track(
+    (): DashboardStore | null => this.store,
+    (next: DashboardState): void => {
+      this.dashboardState = next;
+    },
+  );
+}
 ```
 
 - `StoreController`: subscribes to the context-provided `DashboardStore`,

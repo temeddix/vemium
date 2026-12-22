@@ -34,8 +34,9 @@ The Deno config was the recommended rules, the `@hugoalh/deno-lint-rules`
   controllers ([[controllers-without-lifecycles]]).
 - Component classes end in `Element` (`lit-robust/require-element-suffix`);
   tag names are unchanged.
-- Templates interpolate only names; inline arrows became `#handler = () =>`
-  fields, and per-item handlers read `data-*` attributes.
+- Templates interpolate only names; inline arrows became `#handler()`
+  methods (Lit binds them to the host), and per-item handlers read `data-*`
+  attributes.
 - The shared form fields of the room dialogs and the settings page are pure
   render functions in `form-fields.ts`, with labels in `room-fields.ts`.
 - Every Web Awesome component is imported by the module that renders it;
