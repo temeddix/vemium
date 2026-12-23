@@ -236,43 +236,43 @@ export class RoomSettingsDialogElement extends LitElement {
     }
   }
 
-  #onTopicInput = (event: Event): void => {
+  #onTopicInput(event: Event): void {
     const topic = readInputValue(event.target);
     this.#patchForm(this.form && { ...this.form, topic });
-  };
+  }
 
-  #onGoalInput = (event: Event): void => {
+  #onGoalInput(event: Event): void {
     const goal = readInputValue(event.target);
     this.#patchForm(this.form && { ...this.form, goal });
-  };
+  }
 
-  #onInstructionInput = (event: Event): void => {
+  #onInstructionInput(event: Event): void {
     const instruction = readInputValue(event.target);
     this.#patchForm(this.form && { ...this.form, instruction });
-  };
+  }
 
-  #onChatIntervalInput = (event: Event): void => {
+  #onChatIntervalInput(event: Event): void {
     const chatIntervalSeconds = readPositiveInteger(event.target);
     if (chatIntervalSeconds !== null) {
       this.#patchForm(this.form && { ...this.form, chatIntervalSeconds });
     }
-  };
+  }
 
-  #onSteeringIntervalInput = (event: Event): void => {
+  #onSteeringIntervalInput(event: Event): void {
     const steeringIntervalSeconds = readPositiveInteger(event.target);
     if (steeringIntervalSeconds !== null) {
       this.#patchForm(this.form && { ...this.form, steeringIntervalSeconds });
     }
-  };
+  }
 
-  #onPythonTimeoutInput = (event: Event): void => {
+  #onPythonTimeoutInput(event: Event): void {
     const pythonTimeoutSeconds = readPositiveInteger(event.target);
     if (pythonTimeoutSeconds !== null) {
       this.#patchForm(this.form && { ...this.form, pythonTimeoutSeconds });
     }
-  };
+  }
 
-  #onWakeCheckChange = (event: CustomEvent<CronChoice>): void => {
+  #onWakeCheckChange(event: CustomEvent<CronChoice>): void {
     this.#patchForm(
       this.form && {
         ...this.form,
@@ -280,9 +280,9 @@ export class RoomSettingsDialogElement extends LitElement {
         resumeScheduleLabel: event.detail.label,
       },
     );
-  };
+  }
 
-  #onReportChange = (event: CustomEvent<CronChoice>): void => {
+  #onReportChange(event: CustomEvent<CronChoice>): void {
     this.#patchForm(
       this.form && {
         ...this.form,
@@ -290,15 +290,15 @@ export class RoomSettingsDialogElement extends LitElement {
         reportScheduleLabel: event.detail.label,
       },
     );
-  };
+  }
 
-  #onResetClick = (): void => {
+  #onResetClick(): void {
     if (this.room !== null) {
       this.form = formFromRoom(this.room);
     }
-  };
+  }
 
-  #onSaveClick = async (): Promise<void> => {
+  async #onSaveClick(): Promise<void> {
     if (this.room === null || this.form === null) {
       return;
     }
@@ -321,7 +321,7 @@ export class RoomSettingsDialogElement extends LitElement {
         dialog.open = false;
       }
     }
-  };
+  }
 }
 
 function formFromRoom(room: Room): SettingsForm {

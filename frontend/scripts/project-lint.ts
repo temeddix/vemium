@@ -4,8 +4,8 @@
  * opt-in rule), `no-disable-comments` and `no-asset-imports` (the
  * explicit-types template), and ports of hugoalh's `no-modifier-private`,
  * `no-duplicate-interfaces`, `no-duplicate-typeofs`, `no-duplicate-types`,
- * `no-empty-yield`, `no-nan`, `no-unsafe-number`, `no-useless-continue`, and
- * `no-useless-type`, copied from eslint-plugin-import-structure's scripts.
+ * `no-empty-yield`, `no-nan`, `no-unsafe-number`, and `no-useless-continue`,
+ * plus `restricted-types`, copied from eslint-plugin-import-structure's scripts.
  * `no-enum` is `explicit-types/no-enum`; the other hugoalh rules map to
  * Oxlint built-ins in `configs.project`.
  *
@@ -18,6 +18,7 @@ import type {
   LanguageOptions,
   Position,
   RuleDefinition,
+  RuleDefinitionTypeOptions,
   RuleTextEdit,
   RuleVisitor,
   TextSourceCode,
@@ -25,29 +26,36 @@ import type {
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/types";
 import type { DummyRuleMap, OxlintOverride } from "vite-plus/lint";
 
+type CommentsGetter = () => TSESTree.Comment[];
+type LocGetter = (index: number) => Position;
+type NodeGuard<T extends TSESTree.Node> = (node: TSESTree.Node) => node is T;
+type KeyOf<T> = (node: T) => string;
+
 /** The source code both hosts hand a rule, with its comment list. */
 interface ProjectSourceCode extends TextSourceCode {
   text: string;
-  getAllComments: () => TSESTree.Comment[];
-  getLocFromIndex: (index: number) => Position;
+  getAllComments: CommentsGetter;
+  getLocFromIndex: LocGetter;
 }
 
 /**
- * The type parameters of every rule here, none of which takes options:
- * reports point at TS-ESTree nodes.
+ * The type parameters every rule here shares, without its options: reports
+ * point at TS-ESTree nodes. A rule with options extends this with its own
+ * `RuleOptions` array.
  */
-interface ProjectRuleTypes {
+interface ProjectRuleBaseTypes extends RuleDefinitionTypeOptions {
   LangOptions: LanguageOptions;
   Code: ProjectSourceCode;
-  RuleOptions: [];
   Visitor: RuleVisitor;
   Node: TSESTree.Node;
   MessageIds: string;
   ExtRuleDocs: object;
 }
 
-/** A repo-local rule without options, in ESLint's standard `create` form. */
-type ProjectRule = RuleDefinition<ProjectRuleTypes>;
+/** The type parameters of a rule that takes no options, which is every rule here. */
+interface ProjectRuleTypes extends ProjectRuleBaseTypes {
+  RuleOptions: never[];
+}
 
 /** A module specifier read as a path: relative, absolute, or a `#` alias. */
 const PATH_SPECIFIER_PATTERN: RegExp = /^[./#]/u;
@@ -87,7 +95,7 @@ function isAssetSource(source: string): boolean {
  * `.jsx`, `.tsx`, `.cjs`), a query string (`?raw`, `?url`), and any import or
  * export with import attributes.
  */
-const noAssetImportsRule: ProjectRule = {
+const noAssetImportsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: {
@@ -99,7 +107,7 @@ const noAssetImportsRule: ProjectRule = {
       attributes: "Import attributes are not allowed.",
     },
   },
-  create(context) {
+  create: (context) => {
     function checkSource(source: TSESTree.StringLiteral): void {
       if (isAssetSource(source.value)) {
         context.report({ node: source, messageId: "extension" });
@@ -123,7 +131,7 @@ const noAssetImportsRule: ProjectRule = {
       ImportDeclaration: checkDeclaration,
       ExportNamedDeclaration: checkDeclaration,
       ExportAllDeclaration: checkDeclaration,
-      ImportExpression(node: TSESTree.ImportExpression): void {
+      ImportExpression: (node: TSESTree.ImportExpression): void => {
         if (
           node.source.type === AST_NODE_TYPES.Literal &&
           typeof node.source.value === "string"
@@ -177,7 +185,7 @@ function findNonAscii(text: string): NonAsciiCharacter[] {
  * `prefer-ascii` - every character of the source is ASCII, as Deno's
  * `prefer-ascii` asked.
  */
-const preferAsciiRule: ProjectRule = {
+const preferAsciiRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: { description: "Require the source to be ASCII" },
@@ -187,25 +195,23 @@ const preferAsciiRule: ProjectRule = {
         "Non-ASCII character '{{character}}' (U+{{codePoint}}). Use an escape sequence instead.",
     },
   },
-  create(context) {
-    return {
-      Program(_node: TSESTree.Program): void {
-        for (const { character, codePoint, index } of findNonAscii(
-          context.sourceCode.text,
-        )) {
-          const start = context.sourceCode.getLocFromIndex(index);
-          const end = context.sourceCode.getLocFromIndex(
-            index + character.length,
-          );
-          context.report({
-            loc: { start, end },
-            messageId: "nonAscii",
-            data: { character, codePoint },
-          });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    Program: (_node: TSESTree.Program): void => {
+      for (const { character, codePoint, index } of findNonAscii(
+        context.sourceCode.text,
+      )) {
+        const start = context.sourceCode.getLocFromIndex(index);
+        const end = context.sourceCode.getLocFromIndex(
+          index + character.length,
+        );
+        context.report({
+          loc: { start, end },
+          messageId: "nonAscii",
+          data: { character, codePoint },
+        });
+      }
+    },
+  }),
 };
 
 /**
@@ -214,7 +220,7 @@ const preferAsciiRule: ProjectRule = {
  * fires, fix the source. A directive naming this rule is skipped, so it then
  * silences nothing and fails `reportUnusedDisableDirectives`.
  */
-const noDisableCommentsRule: ProjectRule = {
+const noDisableCommentsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow lint disable and enable comments" },
@@ -223,20 +229,18 @@ const noDisableCommentsRule: ProjectRule = {
       directive: "Lint disable comments are not allowed; fix the source.",
     },
   },
-  create(context) {
-    return {
-      Program(_node: TSESTree.Program): void {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (
-            DIRECTIVE_PATTERN.test(comment.value) &&
-            !comment.value.includes(NO_DISABLE_COMMENTS_NAME)
-          ) {
-            context.report({ loc: comment.loc, messageId: "directive" });
-          }
+  create: (context) => ({
+    Program: (_node: TSESTree.Program): void => {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (
+          DIRECTIVE_PATTERN.test(comment.value) &&
+          !comment.value.includes(NO_DISABLE_COMMENTS_NAME)
+        ) {
+          context.report({ loc: comment.loc, messageId: "directive" });
         }
-      },
-    };
-  },
+      }
+    },
+  }),
 };
 
 /**
@@ -244,7 +248,7 @@ const noDisableCommentsRule: ProjectRule = {
  * a member private at run time, so use `#`. A `private constructor` passes.
  * Accessors (`private accessor`) are checked too.
  */
-const noModifierPrivateRule: ProjectRule = {
+const noModifierPrivateRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: { description: "Disallow the private modifier" },
@@ -254,32 +258,30 @@ const noModifierPrivateRule: ProjectRule = {
         "Use of modifier `private` will not actually make it private; Use `#` instead.",
     },
   },
-  create(context) {
-    return {
-      MethodDefinition(node: TSESTree.MethodDefinition): void {
-        if (node.kind !== "constructor" && node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-      PropertyDefinition(node: TSESTree.PropertyDefinition): void {
-        if (node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-      AccessorProperty(node: TSESTree.AccessorProperty): void {
-        if (node.accessibility === "private") {
-          context.report({ node, messageId: "modifier" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    MethodDefinition: (node: TSESTree.MethodDefinition): void => {
+      if (node.kind !== "constructor" && node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+    PropertyDefinition: (node: TSESTree.PropertyDefinition): void => {
+      if (node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+    AccessorProperty: (node: TSESTree.AccessorProperty): void => {
+      if (node.accessibility === "private") {
+        context.report({ node, messageId: "modifier" });
+      }
+    },
+  }),
 };
 
 // The other ports of `@hugoalh/deno-lint-rules` 0.8.3 `recommended` rules,
 // copied from eslint-plugin-import-structure's scripts with the same behavior.
 
 /** The globals `no-nan` sees through, as in `globalThis.Number.NaN`. */
-const GLOBAL_NAMES: ReadonlySet<string> = new Set<string>([
+const GLOBAL_NAMES: Set<string> = new Set<string>([
   "globalThis",
   "self",
   "window",
@@ -299,7 +301,7 @@ type LoopStatement =
  * `await` and `void` twins are covered by `unicorn/no-unnecessary-await`
  * and `typescript/no-meaningless-void-operator`.
  */
-const noDuplicateTypeofsRule: ProjectRule = {
+const noDuplicateTypeofsRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `typeof` applied twice in a row" },
@@ -309,33 +311,31 @@ const noDuplicateTypeofsRule: ProjectRule = {
         'Multiple `typeof`s always return `"string"`, possibly not intended.',
     },
   },
-  create(context) {
-    return {
-      UnaryExpression(node: TSESTree.UnaryExpression): void {
-        const inner = node.argument;
-        if (
-          node.operator !== "typeof" ||
-          inner.type !== AST_NODE_TYPES.UnaryExpression ||
-          inner.operator !== "typeof"
-        ) {
-          return;
-        }
-        context.report({
-          loc: {
-            start: context.sourceCode.getLocFromIndex(node.range[0]),
-            end: context.sourceCode.getLocFromIndex(
-              node.range[0] + "typeof".length,
-            ),
-          },
-          messageId: "doubled",
-        });
-      },
-    };
-  },
+  create: (context) => ({
+    UnaryExpression: (node: TSESTree.UnaryExpression): void => {
+      const inner = node.argument;
+      if (
+        node.operator !== "typeof" ||
+        inner.type !== AST_NODE_TYPES.UnaryExpression ||
+        inner.operator !== "typeof"
+      ) {
+        return;
+      }
+      context.report({
+        loc: {
+          start: context.sourceCode.getLocFromIndex(node.range[0]),
+          end: context.sourceCode.getLocFromIndex(
+            node.range[0] + "typeof".length,
+          ),
+        },
+        messageId: "doubled",
+      });
+    },
+  }),
 };
 
 /** `no-empty-yield` - a `yield` with no expression, likely missing one. */
-const noEmptyYieldRule: ProjectRule = {
+const noEmptyYieldRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `yield` without an expression" },
@@ -344,15 +344,13 @@ const noEmptyYieldRule: ProjectRule = {
       empty: "Empty `yield` is not allowed, possibly missing the expression.",
     },
   },
-  create(context) {
-    return {
-      YieldExpression(node: TSESTree.YieldExpression): void {
-        if (node.argument === null) {
-          context.report({ node, messageId: "empty" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    YieldExpression: (node: TSESTree.YieldExpression): void => {
+      if (node.argument === null) {
+        context.report({ node, messageId: "empty" });
+      }
+    },
+  }),
 };
 
 /** The name a member expression's property spells, computed or not. */
@@ -402,7 +400,7 @@ function isNanMember(node: TSESTree.MemberExpression): boolean {
 }
 
 /** `no-nan` - a `NaN` value is usually an error; test with `Number.isNaN`. */
-const noNanRule: ProjectRule = {
+const noNanRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: { description: "Disallow `NaN` as a value" },
@@ -411,19 +409,71 @@ const noNanRule: ProjectRule = {
       nan: "Using `NaN` as a value is usually an error and not intended.",
     },
   },
-  create(context) {
+  create: (context) => ({
+    Identifier: (node: TSESTree.Identifier): void => {
+      if (
+        node.name === "NaN" &&
+        node.parent.type !== AST_NODE_TYPES.MemberExpression
+      ) {
+        context.report({ node, messageId: "nan" });
+      }
+    },
+    MemberExpression: (node: TSESTree.MemberExpression): void => {
+      if (isNanMember(node)) {
+        context.report({ node, messageId: "nan" });
+      }
+    },
+  }),
+};
+
+/** A node that may carry a `readonly` modifier. */
+type ReadonlyNode =
+  | TSESTree.PropertyDefinition
+  | TSESTree.TSIndexSignature
+  | TSESTree.TSParameterProperty
+  | TSESTree.TSPropertySignature;
+
+/** Type names that stand for the `readonly` type operator on a collection. */
+const READONLY_TYPE_NAMES: Set<string> = new Set<string>([
+  "ReadonlyArray",
+  "ReadonlyMap",
+  "ReadonlySet",
+]);
+
+/** `restricted-types` - bans the `readonly` modifier, operator, and `Readonly*` collections. */
+const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "Disallow the readonly keyword" },
+    schema: [],
+    messages: {
+      readonly: "Do not use the readonly keyword.",
+      readonlyType:
+        "Use `T[]`, `Map`, or `Set` instead of the Readonly collection types.",
+    },
+  },
+  create: (context) => {
+    const checkModifier = (node: ReadonlyNode): void => {
+      if (node.readonly) {
+        context.report({ node, messageId: "readonly" });
+      }
+    };
     return {
-      Identifier(node: TSESTree.Identifier): void {
-        if (
-          node.name === "NaN" &&
-          node.parent.type !== AST_NODE_TYPES.MemberExpression
-        ) {
-          context.report({ node, messageId: "nan" });
+      PropertyDefinition: checkModifier,
+      TSIndexSignature: checkModifier,
+      TSParameterProperty: checkModifier,
+      TSPropertySignature: checkModifier,
+      TSTypeOperator: (node: TSESTree.TSTypeOperator): void => {
+        if (node.operator === "readonly") {
+          context.report({ node, messageId: "readonly" });
         }
       },
-      MemberExpression(node: TSESTree.MemberExpression): void {
-        if (isNanMember(node)) {
-          context.report({ node, messageId: "nan" });
+      TSTypeReference: (node: TSESTree.TSTypeReference): void => {
+        if (
+          node.typeName.type === AST_NODE_TYPES.Identifier &&
+          READONLY_TYPE_NAMES.has(node.typeName.name)
+        ) {
+          context.report({ node, messageId: "readonlyType" });
         }
       },
     };
@@ -431,7 +481,7 @@ const noNanRule: ProjectRule = {
 };
 
 /** `no-unsafe-number` - a number literal outside the safe integer range. */
-const noUnsafeNumberRule: ProjectRule = {
+const noUnsafeNumberRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "problem",
     docs: {
@@ -443,19 +493,17 @@ const noUnsafeNumberRule: ProjectRule = {
         "Number literals with values equal to 2^53 or greater are too large to be represented accurately.",
     },
   },
-  create(context) {
-    return {
-      Literal(node: TSESTree.Literal): void {
-        if (
-          typeof node.value === "number" &&
-          (node.value < Number.MIN_SAFE_INTEGER ||
-            node.value > Number.MAX_SAFE_INTEGER)
-        ) {
-          context.report({ node, messageId: "unsafe" });
-        }
-      },
-    };
-  },
+  create: (context) => ({
+    Literal: (node: TSESTree.Literal): void => {
+      if (
+        typeof node.value === "number" &&
+        (node.value < Number.MIN_SAFE_INTEGER ||
+          node.value > Number.MAX_SAFE_INTEGER)
+      ) {
+        context.report({ node, messageId: "unsafe" });
+      }
+    },
+  }),
 };
 
 /** A loop's trailing `continue`, and whether the fix may remove it. */
@@ -491,7 +539,7 @@ function trailingContinue(node: LoopStatement): TrailingContinue | null {
  * body is `continue;` is only reported: hugoalh's fix deleted the loop,
  * header side effects included.
  */
-const noUselessContinueRule: ProjectRule = {
+const noUselessContinueRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
@@ -504,7 +552,7 @@ const noUselessContinueRule: ProjectRule = {
         "The statement `continue` at the end of the loop and without a label is useless.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(node: LoopStatement): void {
       const found = trailingContinue(node);
       if (found !== null) {
@@ -528,7 +576,7 @@ const noUselessContinueRule: ProjectRule = {
 };
 
 /** Node keys that say where a node is, not what it is, in ESLint and Oxlint. */
-const POSITION_KEYS: ReadonlySet<string> = new Set<string>([
+const POSITION_KEYS: Set<string> = new Set<string>([
   "parent",
   "range",
   "loc",
@@ -537,28 +585,11 @@ const POSITION_KEYS: ReadonlySet<string> = new Set<string>([
 ]);
 
 /** Node types whose member lists mean the same in any order. */
-const UNORDERED_TYPES: ReadonlySet<string> = new Set<string>([
+const UNORDERED_TYPES: Set<string> = new Set<string>([
   "TSInterfaceBody",
   "TSTypeLiteral",
   "TSUnionType",
   "TSIntersectionType",
-]);
-
-/** Type annotations too simple for an alias of their own (`no-useless-type`). */
-const SIMPLE_TYPES: ReadonlySet<string> = new Set<string>([
-  "TSAnyKeyword",
-  "TSBigIntKeyword",
-  "TSBooleanKeyword",
-  "TSIntrinsicKeyword",
-  "TSNeverKeyword",
-  "TSNullKeyword",
-  "TSNumberKeyword",
-  "TSObjectKeyword",
-  "TSStringKeyword",
-  "TSSymbolKeyword",
-  "TSUndefinedKeyword",
-  "TSUnknownKeyword",
-  "TSVoidKeyword",
 ]);
 
 /** Each item serialized, sorted, for `serialize`'s unordered lists. */
@@ -596,7 +627,7 @@ function serialize(value: unknown): string {
 /** The top-level declarations in a block, exported or not, that `matches`. */
 function declarationsOf<T extends TSESTree.Node>(
   statements: TSESTree.Node[],
-  matches: (node: TSESTree.Node) => node is T,
+  matches: NodeGuard<T>,
 ): T[] {
   const found: T[] = [];
   for (const statement of statements) {
@@ -626,7 +657,7 @@ function isTypeAlias(
 }
 
 /** Groups nodes by a key and returns the groups with more than one node. */
-function duplicateGroups<T>(nodes: T[], keyOf: (node: T) => string): T[][] {
+function duplicateGroups<T>(nodes: T[], keyOf: KeyOf<T>): T[][] {
   const groups = new Map<string, T[]>();
   for (const node of nodes) {
     const key = keyOf(node);
@@ -649,7 +680,7 @@ function interfaceShape(node: TSESTree.TSInterfaceDeclaration): string {
  * `no-duplicate-interfaces` - two interfaces in one block with the same
  * name, which merge silently, or with the same shape, which could be one.
  */
-const noDuplicateInterfacesRule: ProjectRule = {
+const noDuplicateInterfacesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
@@ -664,7 +695,7 @@ const noDuplicateInterfacesRule: ProjectRule = {
         "Found multiple interfaces named '{{name}}', possibly not intended.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(statements: TSESTree.Node[]): void {
       const nodes = declarationsOf(statements, isInterface);
       for (const node of duplicateGroups(nodes, interfaceShape).flat()) {
@@ -693,7 +724,7 @@ const noDuplicateInterfacesRule: ProjectRule = {
 };
 
 /** `no-duplicate-types` - two type aliases in one block with the same type. */
-const noDuplicateTypesRule: ProjectRule = {
+const noDuplicateTypesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: {
@@ -705,7 +736,7 @@ const noDuplicateTypesRule: ProjectRule = {
         "Found multiple types with the same shape, possibly mergeable.",
     },
   },
-  create(context) {
+  create: (context) => {
     function check(statements: TSESTree.Node[]): void {
       const nodes = declarationsOf(statements, isTypeAlias);
       for (const node of duplicateGroups(nodes, (each) =>
@@ -720,40 +751,6 @@ const noDuplicateTypesRule: ProjectRule = {
       },
       Program: (node: TSESTree.Program): void => {
         check(node.body);
-      },
-    };
-  },
-};
-
-/** Whether a type is too simple to need an alias: a keyword, literal, or bare name. */
-function isSimpleType(node: TSESTree.TypeNode): boolean {
-  if (SIMPLE_TYPES.has(node.type)) {
-    return true;
-  }
-  if (node.type === AST_NODE_TYPES.TSLiteralType) {
-    return node.literal.type === AST_NODE_TYPES.Literal;
-  }
-  return (
-    node.type === AST_NODE_TYPES.TSTypeReference &&
-    node.typeName.type === AST_NODE_TYPES.Identifier &&
-    node.typeArguments === undefined
-  );
-}
-
-/** `no-useless-type` - a type alias for a keyword, literal, or bare type name. */
-const noUselessTypeRule: ProjectRule = {
-  meta: {
-    type: "suggestion",
-    docs: { description: "Disallow type aliases too simple to need a name" },
-    schema: [],
-    messages: { simple: "The type is too simple to need an alias." },
-  },
-  create(context) {
-    return {
-      TSTypeAliasDeclaration(node: TSESTree.TSTypeAliasDeclaration): void {
-        if (isSimpleType(node.typeAnnotation)) {
-          context.report({ node, messageId: "simple" });
-        }
       },
     };
   },
@@ -776,7 +773,7 @@ const rules: DummyRuleMap = {
   "project/no-nan": "error",
   "project/no-unsafe-number": "error",
   "project/no-useless-continue": "error",
-  "project/no-useless-type": "error",
+  "project/restricted-types": "error",
   "project/prefer-ascii": "error",
 
   // Option tweaks on rules the categories in `vite.config.ts` turn on.
@@ -841,7 +838,7 @@ const rules: DummyRuleMap = {
     "error",
     { max: 2048, skipBlankLines: false, skipComments: false },
   ],
-  complexity: ["error", { max: 30 }],
+  complexity: "error",
   "max-depth": ["error", { max: 3 }],
   "max-lines-per-function": ["error", { max: 69 }],
   "max-nested-callbacks": ["error", { max: 2 }],
@@ -854,16 +851,21 @@ const rules: DummyRuleMap = {
   "max-params": ["error", { max: 4 }],
 
   // Off, collides with a project rule, a plugin config, or Oxfmt.
+  // Collides with `functions-robust`, which wants methods over shorthand.
+  "object-shorthand": "off",
   // Collides with `project/no-modifier-private`: no access modifiers.
   "typescript/explicit-member-accessibility": "off",
-  // Collides with the house style, which writes no `readonly`.
+  // `restricted-types` bans `readonly`, which these would ask for.
   "typescript/prefer-readonly": "off",
-  // Collides with the house style, which writes no `readonly`.
   "typescript/prefer-readonly-parameter-types": "off",
   // Collides with `explicit-types/no-index-signatures`/`no-utility-types`.
   "typescript/consistent-indexed-object-style": "off",
   // Collides with the explicit annotations the house style writes out.
   "typescript/no-inferrable-types": "off",
+  // Lit and DOM pass methods as handlers, so plain methods are kept.
+  "typescript/unbound-method": "off",
+  // `import-structure/no-duplicate-import-source` covers it.
+  "no-duplicate-imports": "off",
   // Collides with `import-structure/enforce-import-order`.
   "sort-imports": "off",
   // Collides with `import-structure/enforce-mod-file` index modules.
@@ -975,7 +977,7 @@ export const projectLint = {
     "no-nan": noNanRule,
     "no-unsafe-number": noUnsafeNumberRule,
     "no-useless-continue": noUselessContinueRule,
-    "no-useless-type": noUselessTypeRule,
+    "restricted-types": restrictedTypesRule,
     "prefer-ascii": preferAsciiRule,
   },
   configs: { project: { rules } },

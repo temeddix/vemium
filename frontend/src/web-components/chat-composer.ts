@@ -109,16 +109,16 @@ export class ChatComposerElement extends LitElement {
     `;
   }
 
-  #onInput = (event: InputEvent): void => {
+  #onInput(event: InputEvent): void {
     const target = event.target;
     if (!(target instanceof HTMLTextAreaElement)) {
       return;
     }
     this.draft = target.value;
     this.#autoresize(target);
-  };
+  }
 
-  #onKeyDown = (event: KeyboardEvent): void => {
+  #onKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Enter") {
       return;
     }
@@ -127,9 +127,9 @@ export class ChatComposerElement extends LitElement {
     }
     event.preventDefault();
     this.#submit();
-  };
+  }
 
-  #submit = (): void => {
+  #submit(): void {
     const content = this.draft.trim();
     if (content === "" || this.disabled) {
       return;
@@ -143,7 +143,7 @@ export class ChatComposerElement extends LitElement {
     );
     this.draft = "";
     this.#syncTextareaHeight();
-  };
+  }
 
   #autoresize(textarea: HTMLTextAreaElement): void {
     textarea.style.height = "auto";

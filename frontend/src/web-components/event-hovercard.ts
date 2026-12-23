@@ -35,8 +35,11 @@ export class EventHovercardElement extends LitElement {
   /** The event id last requested, or null while the card is inactive. */
   #requested: number | null = null;
 
-  effects: UpdateEffectController = new UpdateEffectController(this).onUpdated(
-    (): void => {
+  effects: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.effects = new UpdateEffectController(this).onUpdated((): void => {
       const wanted = this.active ? this.eventId : null;
       if (wanted === this.#requested) {
         return;
@@ -45,8 +48,8 @@ export class EventHovercardElement extends LitElement {
       if (wanted !== null) {
         void this.#preview.load(this.roomCode, wanted);
       }
-    },
-  );
+    });
+  }
 
   static override styles = css`
     :host {

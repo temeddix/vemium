@@ -34,14 +34,17 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-explicit-types:
-        specifier: ^0.7.2
-        version: 0.7.3
-      eslint-plugin-import-structure:
-        specifier: ^0.13.0
-        version: 0.13.0
-      eslint-plugin-lit-robust:
         specifier: ^0.11.0
-        version: 0.11.1
+        version: 0.11.0
+      eslint-plugin-functions-robust:
+        specifier: ^0.3.1
+        version: 0.3.1
+      eslint-plugin-import-structure:
+        specifier: ^0.13.1
+        version: 0.13.1
+      eslint-plugin-lit-robust:
+        specifier: ^0.15.0
+        version: 0.15.0
       lit-analyzer:
         specifier: ^2.0.3
         version: 2.0.3
@@ -1193,8 +1196,8 @@ packages:
     resolution: {integrity: sha512-vbRorB5FUQWvla16U8R/qgaFIya2qGzwDrNmCZuYKrbdSUMG6I1ZCGQRefkRVhuOkIGVne7BQ35DSfo1qvJqFg==}
     engines: {node: '>=0.8.0'}
 
-  eslint-plugin-explicit-types@0.7.3:
-    resolution: {integrity: sha512-YOes3M92IeKQMoT1uuV/sLnziuSauDzIpbk9RSZwre5yDlf8xWt2JGEYDoZvJJa3irsuUm/hQdZKuStO3zCOcQ==}
+  eslint-plugin-explicit-types@0.11.0:
+    resolution: {integrity: sha512-VSAz0k1U9uMOgoQUHyZUQ47PPkzmX7bnVDjmRAQdd2GdQnzrLjzHRxjyMB0Xtcxn667HE0skFdjrHvgsTa9wDg==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -1202,8 +1205,8 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-import-structure@0.13.0:
-    resolution: {integrity: sha512-bUhXY2oy8qRYazTssw/xDTgNUy+BI39Ptqqm4Mb8gL52SdUA5CuvlPCKxOD//AgQnYLvLYsy2JxXJFb1k/0RAw==}
+  eslint-plugin-functions-robust@0.3.1:
+    resolution: {integrity: sha512-/O11sNjXTtsMUoYdijfVlWE8CFzHrXgoJG99cLStGTET5rGm+JLugqFK+OdcqsR6jjB06HzIz1syrzeknZPmfQ==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -1211,8 +1214,17 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-lit-robust@0.11.1:
-    resolution: {integrity: sha512-25RxpnilStdXI9LCK6TpmUq9RnN4fWfUWDv6uR/bCshb85mbPG2nrnukQxjwjWmWjp8HbUMGw5jJP/ela6+Dpw==}
+  eslint-plugin-import-structure@0.13.1:
+    resolution: {integrity: sha512-oury6YAYYWN8piE9HHArHW8dZ6kiPZKODOir5dDFQx9sa84OwCpt1cgJTz58eszRfEEyZqXyKJAeE2EVddfbQw==}
+    engines: {node: '>=22.18'}
+    peerDependencies:
+      eslint: '>=9'
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+
+  eslint-plugin-lit-robust@0.15.0:
+    resolution: {integrity: sha512-aEszP+wYbmDwbQyLpwyY7w2qkJ0coH7xwHMh1tjc1llpVlwCVQxXBJ2UDwnMIP8togvta9BPuW+b9fMnWGCcYg==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -2459,15 +2471,19 @@ snapshots:
 
   escape-string-regexp@1.0.5: {}
 
-  eslint-plugin-explicit-types@0.7.3:
+  eslint-plugin-explicit-types@0.11.0:
     dependencies:
       '@eslint/core': 0.17.0
 
-  eslint-plugin-import-structure@0.13.0:
+  eslint-plugin-functions-robust@0.3.1:
     dependencies:
       '@eslint/core': 0.17.0
 
-  eslint-plugin-lit-robust@0.11.1:
+  eslint-plugin-import-structure@0.13.1:
+    dependencies:
+      '@eslint/core': 0.17.0
+
+  eslint-plugin-lit-robust@0.15.0:
     dependencies:
       '@eslint/core': 0.17.0
       oxc-parser: 0.154.0

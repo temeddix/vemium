@@ -42,10 +42,10 @@ export const projectOverrides: OxlintOverride[] = [
   an off needs a collision or a user decision.
 - **Size limits** are option values there. Deno had none, so `max-lines` is
   the apps' 2048 (blank and comment lines counted) and the rest sit at the
-  smallest limit the migrated code passed (2026-10-20): `complexity` 30,
-  `max-depth` 3, `max-lines-per-function` 69, `max-nested-callbacks` 2,
+  smallest limit the migrated code passed (2026-10-20): `max-depth` 3, `max-lines-per-function` 69, `max-nested-callbacks` 2,
   `max-statements` 24, `max-classes-per-file` 1, `import/max-dependencies`
-  16, `unicorn/max-nested-calls` 3, `max-params` 4; `id-length` keeps its
+  16, `unicorn/max-nested-calls` 3, `max-params` 4; `complexity` is plain `"error"` at the default 20
+  (user decision 2026-12-23); `id-length` keeps its
   default minimum with single capital type parameters exempt. No file is
   split for size; a change that needs a slightly higher limit raises it.
 - **Per-file exceptions** live only in `projectOverrides`, the whole
@@ -86,7 +86,7 @@ plugin's `enforce-import-order` is the only import sorter; Oxfmt's
 - **hugoalh ports** (2026-10-19), copied from eslint-plugin-import-structure's
   scripts with the same behavior: `project/no-duplicate-typeofs`,
   `no-empty-yield`, `no-nan`, `no-unsafe-number`, `no-useless-continue`,
-  `no-duplicate-interfaces`, `no-duplicate-types`, `no-useless-type`;
+  `no-duplicate-interfaces`, `no-duplicate-types`;
   `no-enum` is `explicit-types/no-enum` (via `configs.all`). Not
   `no-duplicate-awaits`/`voids`: `unicorn/no-unnecessary-await` and
   `typescript/no-meaningless-void-operator` cover them. A `NaN` sentinel

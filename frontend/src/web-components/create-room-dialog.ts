@@ -77,12 +77,17 @@ export class CreateRoomDialogElement extends LitElement {
 
   #dialogRef: Ref<DialogElement> = createRef();
 
-  storeSubscription: StoreController = new StoreController(this).track(
-    (): DashboardStore | null => this.store,
-    (next: DashboardState): void => {
-      this.dashboardState = next;
-    },
-  );
+  storeSubscription: StoreController;
+
+  constructor() {
+    super();
+    this.storeSubscription = new StoreController(this).track(
+      (): DashboardStore | null => this.store,
+      (next: DashboardState): void => {
+        this.dashboardState = next;
+      },
+    );
+  }
 
   static override styles = css`
     .form-grid {
@@ -224,44 +229,44 @@ export class CreateRoomDialogElement extends LitElement {
     `;
   }
 
-  #onTopicInput = (event: Event): void => {
+  #onTopicInput(event: Event): void {
     this.formState = {
       ...this.formState,
       topic: readInputValue(event.target),
     };
-  };
+  }
 
-  #onGoalInput = (event: Event): void => {
+  #onGoalInput(event: Event): void {
     this.formState = {
       ...this.formState,
       goal: readInputValue(event.target),
     };
-  };
+  }
 
-  #onInstructionInput = (event: Event): void => {
+  #onInstructionInput(event: Event): void {
     this.formState = {
       ...this.formState,
       instruction: readInputValue(event.target),
     };
-  };
+  }
 
-  #onWakeCheckChange = (event: CustomEvent<CronChoice>): void => {
+  #onWakeCheckChange(event: CustomEvent<CronChoice>): void {
     this.formState = {
       ...this.formState,
       resumeScheduleCron: event.detail.cron,
       resumeScheduleLabel: event.detail.label,
     };
-  };
+  }
 
-  #onReportChange = (event: CustomEvent<CronChoice>): void => {
+  #onReportChange(event: CustomEvent<CronChoice>): void {
     this.formState = {
       ...this.formState,
       reportScheduleCron: event.detail.cron,
       reportScheduleLabel: event.detail.label,
     };
-  };
+  }
 
-  #submit = async (): Promise<void> => {
+  async #submit(): Promise<void> {
     const request: CreateRoomRequest = {
       topic: this.formState.topic,
       goal: this.formState.goal,
@@ -286,12 +291,12 @@ export class CreateRoomDialogElement extends LitElement {
         }),
       );
     }
-  };
+  }
 
-  #onCancel = (): void => {
+  #onCancel(): void {
     const dialog = this.#dialogRef.value;
     if (dialog !== undefined) {
       dialog.open = false;
     }
-  };
+  }
 }

@@ -19,6 +19,9 @@ import "./create-room-dialog.ts";
 import { StoreController } from "./store-controller.ts";
 import { UpdateEffectController } from "./update-effect-controller.ts";
 
+type CreateDialogElement = HTMLElementTagNameMap["te-create-room-dialog"];
+type CloneDialogElement = HTMLElementTagNameMap["te-clone-room-dialog"];
+
 declare global {
   interface HTMLElementTagNameMap {
     "te-room-list-page": RoomListPageElement;
@@ -46,11 +49,9 @@ export class RoomListPageElement extends LitElement {
   @state()
   accessor dashboardState: DashboardState | null = null;
 
-  #createDialogRef: Ref<HTMLElementTagNameMap["te-create-room-dialog"]> =
-    createRef();
+  #createDialogRef: Ref<CreateDialogElement> = createRef();
 
-  #cloneDialogRef: Ref<HTMLElementTagNameMap["te-clone-room-dialog"]> =
-    createRef();
+  #cloneDialogRef: Ref<CloneDialogElement> = createRef();
 
   #deleteDialogRef: Ref<DialogElement> = createRef();
 
@@ -60,19 +61,23 @@ export class RoomListPageElement extends LitElement {
   @state()
   accessor isDeleting = false;
 
-  storeSubscription: StoreController = new StoreController(this).track(
-    (): DashboardStore | null => this.store,
-    (next: DashboardState): void => {
-      this.dashboardState = next;
-    },
-  );
+  storeSubscription: StoreController;
 
   // The list page shows no room, so entering it drops the selection.
-  effects: UpdateEffectController = new UpdateEffectController(
-    this,
-  ).onConnected((): void => {
-    this.store?.clearSelection();
-  });
+  effects: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.storeSubscription = new StoreController(this).track(
+      (): DashboardStore | null => this.store,
+      (next: DashboardState): void => {
+        this.dashboardState = next;
+      },
+    );
+    this.effects = new UpdateEffectController(this).onConnected((): void => {
+      this.store?.clearSelection();
+    });
+  }
 
   static override styles = css`
     :host {
@@ -383,14 +388,14 @@ export class RoomListPageElement extends LitElement {
     return this.store.findRoomByCode(code);
   }
 
-  #onToggleActivation = async (event: Event): Promise<void> => {
+  async #onToggleActivation(event: Event): Promise<void> {
     const room = this.#roomOf(event);
     if (room !== null) {
       await this.store.toggleRoomActivation(room);
     }
-  };
+  }
 
-  #onRoomClick = (event: MouseEvent): void => {
+  #onRoomClick(event: MouseEvent): void {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
@@ -400,32 +405,32 @@ export class RoomListPageElement extends LitElement {
     }
     event.preventDefault();
     navigateTo(`/${room.code}`);
-  };
+  }
 
-  #openCreate = (): void => {
+  #openCreate(): void {
     this.#createDialogRef.value?.show();
-  };
+  }
 
-  #openSettings = (): void => {
+  #openSettings(): void {
     navigateTo("/settings");
-  };
+  }
 
-  #onRoomCreated = (event: CustomEvent<RoomEnvelope>): void => {
+  #onRoomCreated(event: CustomEvent<RoomEnvelope>): void {
     navigateTo(`/${event.detail.room.code}`);
-  };
+  }
 
-  #openClone = (event: Event): void => {
+  #openClone(event: Event): void {
     const room = this.#roomOf(event);
     if (room !== null) {
       this.#cloneDialogRef.value?.show(room);
     }
-  };
+  }
 
-  #onRoomCloned = (event: CustomEvent<RoomEnvelope>): void => {
+  #onRoomCloned(event: CustomEvent<RoomEnvelope>): void {
     navigateTo(`/${event.detail.room.code}`);
-  };
+  }
 
-  #openDelete = (event: Event): void => {
+  #openDelete(event: Event): void {
     const room = this.#roomOf(event);
     if (room === null) {
       return;
@@ -436,17 +441,17 @@ export class RoomListPageElement extends LitElement {
     if (dialog !== undefined) {
       dialog.open = true;
     }
-  };
+  }
 
-  #onDeleteCancel = (): void => {
+  #onDeleteCancel(): void {
     const dialog = this.#deleteDialogRef.value;
     if (dialog !== undefined) {
       dialog.open = false;
     }
     this.pendingDelete = null;
-  };
+  }
 
-  #onDeleteConfirm = async (): Promise<void> => {
+  async #onDeleteConfirm(): Promise<void> {
     const room = this.pendingDelete;
     if (room === null || this.isDeleting) {
       return;
@@ -459,7 +464,7 @@ export class RoomListPageElement extends LitElement {
       dialog.open = false;
     }
     this.pendingDelete = null;
-  };
+  }
 }
 
 /** Keeps a click on a card's switch from following the card's link. */

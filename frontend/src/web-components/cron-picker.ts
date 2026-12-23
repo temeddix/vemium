@@ -155,7 +155,7 @@ export class CronPickerElement extends LitElement {
     `;
   }
 
-  #onChipClick = (event: Event): void => {
+  #onChipClick(event: Event): void {
     const target = event.currentTarget;
     if (!(target instanceof HTMLElement)) {
       return;
@@ -166,7 +166,7 @@ export class CronPickerElement extends LitElement {
     if (preset !== undefined) {
       this.#applyPreset(preset);
     }
-  };
+  }
 
   #applyPreset(preset: CronChoice): void {
     this.rawInput = null;
@@ -181,7 +181,7 @@ export class CronPickerElement extends LitElement {
     );
   }
 
-  #onInput = (event: InputEvent): void => {
+  #onInput(event: InputEvent): void {
     const target = event.target;
     if (
       target instanceof HTMLElement &&
@@ -190,9 +190,9 @@ export class CronPickerElement extends LitElement {
     ) {
       this.rawInput = target.value;
     }
-  };
+  }
 
-  #onBlur = (): void => {
+  #onBlur(): void {
     if (this.rawInput === null) {
       return;
     }
@@ -215,7 +215,7 @@ export class CronPickerElement extends LitElement {
         composed: true,
       }),
     );
-  };
+  }
 }
 
 /** The five fields of a cron expression, each parsed. */
@@ -432,74 +432,97 @@ function parseField(raw: string, min: number, max: number): FieldSpec {
   return { ...empty, values };
 }
 
-function humanize(parsed: ParsedCron): string {
-  const { minute, hour, dom, month, dow } = parsed;
+/** Whether the day-of-month, month, and day-of-week fields are all `*`. */
+function isEveryDay(parsed: ParsedCron): boolean {
+  return parsed.dom.star && parsed.month.star && parsed.dow.star;
+}
+
+/** Minute-stepped cadence such as every N minutes, or hour-stepped. */
+function humanizeStepped(parsed: ParsedCron): string | null {
+  const { minute, hour } = parsed;
   const [firstMinute = 0] = minute.values;
-  const [firstHour = 0] = hour.values;
-
-  // Common helpers.
-  const everyDay = dom.star && month.star && dow.star;
-
+  if (!isEveryDay(parsed)) {
+    return null;
+  }
   // Minute-stepped cadence: */N * * * *
-  if (minute.step !== null && hour.star && everyDay) {
+  if (minute.step !== null && hour.star) {
     return everyN("MINUTE", minute.step);
   }
-
   // Hour-stepped cadence: 0 */N * * * (or other minute literal)
-  if (minute.values.length === 1 && hour.step !== null && everyDay) {
+  if (minute.values.length === 1 && hour.step !== null) {
     if (firstMinute === 0) {
       return everyN("HOUR", hour.step);
     }
     return `Every ${hour.step} hours at minute ${pad2(firstMinute)}`;
   }
+  return null;
+}
 
-  // Hourly: 0 * * * *
-  if (
-    minute.values.length === 1 &&
-    firstMinute === 0 &&
-    hour.star &&
-    everyDay
-  ) {
+/** Hourly (0 * * * *) and every-minute (* * * * *) cadences. */
+function humanizeEveryTick(parsed: ParsedCron): string | null {
+  const { minute, hour } = parsed;
+  const [firstMinute = 0] = minute.values;
+  if (!hour.star || !isEveryDay(parsed)) {
+    return null;
+  }
+  if (minute.values.length === 1 && firstMinute === 0) {
     return "Every hour at :00";
   }
-
-  // Every minute.
-  if (minute.star && hour.star && everyDay) {
+  if (minute.star) {
     return "Every minute";
   }
+  return null;
+}
 
-  // Daily at HH:MM, weekday-restricted optional.
+/** Daily at HH:MM, weekday-restricted optional. */
+function humanizeDaily(parsed: ParsedCron): string | null {
+  const { minute, hour, dom, month, dow } = parsed;
+  const [firstMinute = 0] = minute.values;
+  const [firstHour = 0] = hour.values;
   if (
-    minute.values.length === 1 &&
-    hour.values.length === 1 &&
-    dom.star &&
-    month.star
+    minute.values.length !== 1 ||
+    hour.values.length !== 1 ||
+    !dom.star ||
+    !month.star
   ) {
-    const time = `${pad2(firstHour)}:${pad2(firstMinute)} UTC`;
-    if (dow.star) {
-      return `Every day at ${time}`;
-    }
-    if (dow.values.length > 0) {
-      return `${weekdayList(dow.values)} at ${time}`;
-    }
+    return null;
   }
-
-  // Multiple times per day: 0 9,18 * * *
-  if (
-    minute.values.length === 1 &&
-    hour.values.length > 1 &&
-    dom.star &&
-    month.star &&
-    dow.star
-  ) {
-    const times = hour.values
-      .map((hourValue) => `${pad2(hourValue)}:${pad2(firstMinute)}`)
-      .join(", ");
-    return `Every day at ${times} UTC`;
+  const time = `${pad2(firstHour)}:${pad2(firstMinute)} UTC`;
+  if (dow.star) {
+    return `Every day at ${time}`;
   }
+  if (dow.values.length > 0) {
+    return `${weekdayList(dow.values)} at ${time}`;
+  }
+  return null;
+}
 
-  // Fallback: echo the raw expression.
-  return `Custom: ${minute.raw} ${hour.raw} ${dom.raw} ${month.raw} ${dow.raw}`;
+/** Multiple times per day: 0 9,18 * * * */
+function humanizeMultiDaily(parsed: ParsedCron): string | null {
+  const { minute, hour } = parsed;
+  const [firstMinute = 0] = minute.values;
+  if (minute.values.length !== 1 || hour.values.length <= 1) {
+    return null;
+  }
+  if (!isEveryDay(parsed)) {
+    return null;
+  }
+  const times = hour.values
+    .map((hourValue) => `${pad2(hourValue)}:${pad2(firstMinute)}`)
+    .join(", ");
+  return `Every day at ${times} UTC`;
+}
+
+function humanize(parsed: ParsedCron): string {
+  const { minute, hour, dom, month, dow } = parsed;
+  return (
+    humanizeStepped(parsed) ??
+    humanizeEveryTick(parsed) ??
+    humanizeDaily(parsed) ??
+    humanizeMultiDaily(parsed) ??
+    // Fallback: echo the raw expression.
+    `Custom: ${minute.raw} ${hour.raw} ${dom.raw} ${month.raw} ${dow.raw}`
+  );
 }
 
 /** The unit a stepped cadence counts in. */

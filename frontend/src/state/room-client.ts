@@ -2,6 +2,11 @@ import { BACKEND_BASE_URL, RECONNECT_DELAYS_MS } from "#config";
 import { isWsEvent, type WsEvent } from "#types";
 import { sleep } from "#utils";
 
+type ConnectedHandler = () => void;
+type DisconnectedHandler = (attempt: number) => void;
+type EventHandler = (event: WsEvent) => void;
+type ErrorHandler = (message: string) => void;
+
 /**
  * WebSocket subscription to one room's event stream.
  *
@@ -13,10 +18,10 @@ import { sleep } from "#utils";
  * surfaces them as a "Reconnecting #N" badge.
  */
 export interface RoomClientCallbacks {
-  onConnected: () => void;
-  onDisconnected: (attempt: number) => void;
-  onEvent: (event: WsEvent) => void;
-  onError: (message: string) => void;
+  onConnected: ConnectedHandler;
+  onDisconnected: DisconnectedHandler;
+  onEvent: EventHandler;
+  onError: ErrorHandler;
 }
 
 export class RoomClient {

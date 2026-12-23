@@ -1,26 +1,31 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
+type ScrollHandler = () => void;
+
 /** Listens to the window's passive `scroll` events while the host is connected. */
 export class WindowScrollController implements ReactiveController {
-  #onScroll: () => void = (): void => {
-    // Nothing listens until `listen` is called.
-  };
+  // Nothing listens until `listen` is called.
+  #onScroll: ScrollHandler | null = null;
 
   constructor(host: ReactiveControllerHost) {
     host.addController(this);
   }
 
   /** Sets what runs on each scroll. */
-  listen(onScroll: () => void): this {
+  listen(onScroll: ScrollHandler): this {
     this.#onScroll = onScroll;
     return this;
   }
 
   hostConnected(): void {
-    globalThis.addEventListener("scroll", this.#onScroll, { passive: true });
+    if (this.#onScroll !== null) {
+      globalThis.addEventListener("scroll", this.#onScroll, { passive: true });
+    }
   }
 
   hostDisconnected(): void {
-    globalThis.removeEventListener("scroll", this.#onScroll);
+    if (this.#onScroll !== null) {
+      globalThis.removeEventListener("scroll", this.#onScroll);
+    }
   }
 }

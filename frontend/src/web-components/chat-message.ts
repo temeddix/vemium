@@ -69,23 +69,27 @@ export class ChatMessageElement extends LitElement {
 
   #bodyRef: Ref<HTMLElement> = createRef();
 
-  ticker: IntervalController = new IntervalController(this).schedule(
-    TICKER_INTERVAL_MS,
-    (): void => {
-      if (this.streaming) {
-        this.nowMillis = Date.now();
-      }
-    },
-  );
+  ticker: IntervalController;
 
-  autoScroll: UpdateEffectController = new UpdateEffectController(
-    this,
-  ).onUpdated((): void => {
-    const body = this.#bodyRef.value;
-    if (this.streaming && body !== undefined) {
-      body.scrollTop = body.scrollHeight;
-    }
-  });
+  autoScroll: UpdateEffectController;
+
+  constructor() {
+    super();
+    this.ticker = new IntervalController(this).schedule(
+      TICKER_INTERVAL_MS,
+      (): void => {
+        if (this.streaming) {
+          this.nowMillis = Date.now();
+        }
+      },
+    );
+    this.autoScroll = new UpdateEffectController(this).onUpdated((): void => {
+      const body = this.#bodyRef.value;
+      if (this.streaming && body !== undefined) {
+        body.scrollTop = body.scrollHeight;
+      }
+    });
+  }
 
   static override styles = css`
     :host {
@@ -381,7 +385,7 @@ export class ChatMessageElement extends LitElement {
     `;
   }
 
-  #onInlineClick = (): void => {
+  #onInlineClick(): void {
     const event = this.event;
     if (event === null) {
       return;
@@ -396,9 +400,9 @@ export class ChatMessageElement extends LitElement {
         composed: true,
       }),
     );
-  };
+  }
 
-  #onRefMouseOver = (mouseEvent: MouseEvent): void => {
+  #onRefMouseOver(mouseEvent: MouseEvent): void {
     const target = mouseEvent.target;
     if (!(target instanceof Element)) {
       return;
@@ -413,16 +417,16 @@ export class ChatMessageElement extends LitElement {
     }
     this.hoverAnchor = refElement;
     this.hoverRefId = id;
-  };
+  }
 
-  #onRefMouseOut = (mouseEvent: MouseEvent): void => {
+  #onRefMouseOut(mouseEvent: MouseEvent): void {
     const related = mouseEvent.relatedTarget;
     if (related instanceof Element && related.closest(".event-ref") !== null) {
       return;
     }
     this.hoverRefId = null;
     this.hoverAnchor = null;
-  };
+  }
 
   /** Returns the `Took Ns` text or null if the row started under 3s ago. */
   #streamingTicker(startedAt: string): string | null {

@@ -29,14 +29,17 @@ function isTypescriptSpecifier(specifier: string): boolean {
   );
 }
 
+/** The next step of the `resolve` hook chain. */
+type NextResolve = (
+  specifier: string,
+  context?: ResolveHookContext,
+) => ResolveFnOutput;
+
 /** The `resolve` hook: swaps the package name, then resolves as usual. */
 function resolveTypescript(
   specifier: string,
   context: ResolveHookContext,
-  nextResolve: (
-    specifier: string,
-    context?: ResolveHookContext,
-  ) => ResolveFnOutput,
+  nextResolve: NextResolve,
 ): ResolveFnOutput {
   if (isTypescriptSpecifier(specifier)) {
     const aliased =

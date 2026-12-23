@@ -1,5 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
+type TickHandler = () => void;
+
 /**
  * Runs a callback on a fixed interval while the host is in the document:
  * once right away when it connects, then on every interval, and never
@@ -7,9 +9,8 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
  */
 export class IntervalController implements ReactiveController {
   #intervalMs: number = 0;
-  #onTick: () => void = (): void => {
-    // Nothing ticks until `schedule` is called.
-  };
+  // Nothing ticks until `schedule` is called.
+  #onTick: TickHandler | null = null;
   #timer: number | null = null;
 
   constructor(host: ReactiveControllerHost) {
@@ -17,15 +18,19 @@ export class IntervalController implements ReactiveController {
   }
 
   /** Sets the interval and what runs on each tick. */
-  schedule(intervalMs: number, onTick: () => void): this {
+  schedule(intervalMs: number, onTick: TickHandler): this {
     this.#intervalMs = intervalMs;
     this.#onTick = onTick;
     return this;
   }
 
   hostConnected(): void {
-    this.#onTick();
-    this.#timer = setInterval(this.#onTick, this.#intervalMs);
+    const onTick = this.#onTick;
+    if (onTick === null) {
+      return;
+    }
+    onTick();
+    this.#timer = setInterval(onTick, this.#intervalMs);
   }
 
   hostDisconnected(): void {

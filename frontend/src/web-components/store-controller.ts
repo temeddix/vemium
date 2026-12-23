@@ -5,6 +5,9 @@ import { type DashboardState, DashboardStore } from "#state";
 /** Hands the host the store it currently holds, if any. */
 type StoreGetter = () => DashboardStore | null;
 
+/** Closes a store subscription. */
+type Unsubscribe = () => void;
+
 /** Receives every state the store publishes. */
 type StateListener = (state: DashboardState) => void;
 
@@ -15,12 +18,11 @@ type StateListener = (state: DashboardState) => void;
  * document. The host turns each published state into its own reactive state.
  */
 export class StoreController implements ReactiveController {
-  #getStore: StoreGetter = (): DashboardStore | null => null;
-  #onState: StateListener = (): void => {
-    // Nothing listens until `track` is called.
-  };
+  // Nothing is held until `track` is called.
+  #getStore: StoreGetter | null = null;
+  #onState: StateListener | null = null;
   #store: DashboardStore | null = null;
-  #unsubscribe: (() => void) | null = null;
+  #unsubscribe: Unsubscribe | null = null;
 
   constructor(host: ReactiveControllerHost) {
     host.addController(this);
@@ -38,7 +40,7 @@ export class StoreController implements ReactiveController {
   }
 
   hostUpdated(): void {
-    if (this.#getStore() !== this.#store) {
+    if ((this.#getStore?.() ?? null) !== this.#store) {
       this.#unbind();
       this.#bind();
     }
@@ -49,16 +51,16 @@ export class StoreController implements ReactiveController {
   }
 
   #bind(): void {
-    const store = this.#getStore();
+    const store = this.#getStore?.();
     // Before context arrives the host's store is still unset.
     if (this.#unsubscribe !== null || !(store instanceof DashboardStore)) {
       return;
     }
     this.#store = store;
     this.#unsubscribe = store.subscribe((): void => {
-      this.#onState(store.getState());
+      this.#onState?.(store.getState());
     });
-    this.#onState(store.getState());
+    this.#onState?.(store.getState());
   }
 
   #unbind(): void {

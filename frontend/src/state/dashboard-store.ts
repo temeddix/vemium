@@ -26,6 +26,11 @@ import {
 import { RoomClient } from "./room-client.ts";
 
 type Listener = () => void;
+type ShapeGuard<T> = (value: unknown) => value is T;
+type RoomTransform = (room: Room) => Room;
+type ViewTransform = (view: RoomView) => RoomView;
+type RowTransform = (row: RoomEvent) => RoomEvent;
+type ReportTransform = (report: ReportBuffer) => ReportBuffer;
 
 /** A provider tier: which of the two stored configurations to use. */
 export type Tier = "LOW" | "HIGH";
@@ -50,7 +55,7 @@ function bySequence(left: RoomEvent, right: RoomEvent): number {
  */
 async function readJson<T>(
   response: Response,
-  isShape: (value: unknown) => value is T,
+  isShape: ShapeGuard<T>,
 ): Promise<T> {
   const payload: unknown = await response.json();
   if (!isShape(payload)) {
@@ -126,7 +131,7 @@ export class DashboardStore {
     void this.loadSettings();
   }
 
-  subscribe(listener: Listener): () => void {
+  subscribe(listener: Listener): Listener {
     this.#listeners.add(listener);
     return (): void => {
       this.#listeners.delete(listener);
@@ -609,7 +614,7 @@ export class DashboardStore {
     this.#setState({ ...this.#state, rooms, views });
   }
 
-  #patchCurrentRoom(transform: (room: Room) => Room): void {
+  #patchCurrentRoom(transform: RoomTransform): void {
     const code = this.#state.currentRoomCode;
     if (code === null) {
       return;
@@ -621,7 +626,7 @@ export class DashboardStore {
     this.#mergeRoom(transform(room));
   }
 
-  #mutateView(transform: (view: RoomView) => RoomView): void {
+  #mutateView(transform: ViewTransform): void {
     const code = this.#state.currentRoomCode;
     if (code === null) {
       return;
@@ -669,11 +674,7 @@ function upsertRow(view: RoomView, incoming: RoomEvent): RoomView {
   return { ...view, events };
 }
 
-function mapRow(
-  view: RoomView,
-  id: number,
-  transform: (row: RoomEvent) => RoomEvent,
-): RoomView {
+function mapRow(view: RoomView, id: number, transform: RowTransform): RoomView {
   const events = view.events.map((row) =>
     row.id === id ? transform(row) : row,
   );
@@ -696,7 +697,7 @@ function appendReport(view: RoomView, report: ReportBuffer): RoomView {
 function mapReport(
   view: RoomView,
   reportId: string,
-  transform: (report: ReportBuffer) => ReportBuffer,
+  transform: ReportTransform,
 ): RoomView {
   const reports = view.reports.map((report) =>
     report.reportId === reportId ? transform(report) : report,
