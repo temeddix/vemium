@@ -26,11 +26,16 @@ import type {
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/types";
 import type { DummyRuleMap, OxlintOverride } from "vite-plus/lint";
 
+type CommentsGetter = () => TSESTree.Comment[];
+type LocGetter = (index: number) => Position;
+type NodeGuard<T extends TSESTree.Node> = (node: TSESTree.Node) => node is T;
+type KeyOf<T> = (node: T) => string;
+
 /** The source code both hosts hand a rule, with its comment list. */
 interface ProjectSourceCode extends TextSourceCode {
   text: string;
-  getAllComments: () => TSESTree.Comment[];
-  getLocFromIndex: (index: number) => Position;
+  getAllComments: CommentsGetter;
+  getLocFromIndex: LocGetter;
 }
 
 /**
@@ -622,7 +627,7 @@ function serialize(value: unknown): string {
 /** The top-level declarations in a block, exported or not, that `matches`. */
 function declarationsOf<T extends TSESTree.Node>(
   statements: TSESTree.Node[],
-  matches: (node: TSESTree.Node) => node is T,
+  matches: NodeGuard<T>,
 ): T[] {
   const found: T[] = [];
   for (const statement of statements) {
@@ -652,7 +657,7 @@ function isTypeAlias(
 }
 
 /** Groups nodes by a key and returns the groups with more than one node. */
-function duplicateGroups<T>(nodes: T[], keyOf: (node: T) => string): T[][] {
+function duplicateGroups<T>(nodes: T[], keyOf: KeyOf<T>): T[][] {
   const groups = new Map<string, T[]>();
   for (const node of nodes) {
     const key = keyOf(node);

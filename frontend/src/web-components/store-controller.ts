@@ -5,6 +5,9 @@ import { type DashboardState, DashboardStore } from "#state";
 /** Hands the host the store it currently holds, if any. */
 type StoreGetter = () => DashboardStore | null;
 
+/** Closes a store subscription. */
+type Unsubscribe = () => void;
+
 /** Receives every state the store publishes. */
 type StateListener = (state: DashboardState) => void;
 
@@ -19,7 +22,7 @@ export class StoreController implements ReactiveController {
   #getStore: StoreGetter | null = null;
   #onState: StateListener | null = null;
   #store: DashboardStore | null = null;
-  #unsubscribe: (() => void) | null = null;
+  #unsubscribe: Unsubscribe | null = null;
 
   constructor(host: ReactiveControllerHost) {
     host.addController(this);

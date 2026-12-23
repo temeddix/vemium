@@ -323,11 +323,10 @@ function isObject(value: unknown): value is object {
   return typeof value === "object" && value !== null;
 }
 
+type ItemGuard<T> = (item: unknown) => item is T;
+
 /** Whether a value is a list whose every item passes `isItem`. */
-function isListOf<T>(
-  value: unknown,
-  isItem: (item: unknown) => item is T,
-): value is T[] {
+function isListOf<T>(value: unknown, isItem: ItemGuard<T>): value is T[] {
   return Array.isArray(value) && value.every((item) => isItem(item));
 }
 

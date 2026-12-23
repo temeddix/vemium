@@ -30,6 +30,9 @@ declare global {
   }
 }
 
+/** Turns a tier's configuration into its edited copy. */
+type ConfigUpdate = (config: ProviderConfig) => ProviderConfig;
+
 interface SettingsForm {
   low: ProviderConfig;
   high: ProviderConfig;
@@ -495,10 +498,7 @@ export class SettingsPageElement extends LitElement {
   }
 
   /** Replaces the configuration of the tier an event came from. */
-  #updateTier(
-    event: Event,
-    update: (config: ProviderConfig) => ProviderConfig,
-  ): void {
+  #updateTier(event: Event, update: ConfigUpdate): void {
     const tier = tierOf(event);
     const form = this.form;
     if (tier === null || form === null) {
