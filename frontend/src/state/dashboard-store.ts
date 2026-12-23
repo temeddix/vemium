@@ -1,24 +1,26 @@
+import type { z as zod } from "zod/mini";
+
 import { BACKEND_BASE_URL } from "#config";
 import {
   type AppSettings,
   type CreateMessageRequest,
   type CreateRoomRequest,
-  isErrorBody,
-  isProviderModelsResponse,
-  isRoomEnvelope,
-  isRoomsListResponse,
-  isRoomStateResponse,
-  isSettingsEnvelope,
-  isWorkspaceFilesResponse,
+  ERROR_BODY_SCHEMA,
+  PROVIDER_MODELS_RESPONSE_SCHEMA,
   type ProviderConfig,
   type ProviderModelOption,
   type ReportBuffer,
   type Room,
+  ROOM_ENVELOPE_SCHEMA,
+  ROOM_STATE_RESPONSE_SCHEMA,
   type RoomEvent,
   type RoomReport,
+  ROOMS_LIST_RESPONSE_SCHEMA,
   type RoomView,
+  SETTINGS_ENVELOPE_SCHEMA,
   type UpdateAppSettingsRequest,
   type UpdateRoomRequest,
+  WORKSPACE_FILES_RESPONSE_SCHEMA,
   type WorkspaceFile,
   type WsEvent,
 } from "#types";
@@ -26,7 +28,6 @@ import {
 import { RoomClient } from "./room-client.ts";
 
 type Listener = () => void;
-type ShapeGuard<T> = (value: unknown) => value is T;
 type RoomTransform = (room: Room) => Room;
 type ViewTransform = (view: RoomView) => RoomView;
 type RowTransform = (row: RoomEvent) => RoomEvent;
@@ -55,13 +56,14 @@ function bySequence(left: RoomEvent, right: RoomEvent): number {
  */
 async function readJson<T>(
   response: Response,
-  isShape: ShapeGuard<T>,
+  schema: zod.ZodMiniType<T>,
 ): Promise<T> {
   const payload: unknown = await response.json();
-  if (!isShape(payload)) {
+  const result = schema.safeParse(payload);
+  if (!result.success) {
     throw new Error("The server answered an unexpected shape");
   }
-  return payload;
+  return result.data;
 }
 
 /**
@@ -159,7 +161,7 @@ export class DashboardStore {
         });
         return;
       }
-      const payload = await readJson(response, isRoomsListResponse);
+      const payload = await readJson(response, ROOMS_LIST_RESPONSE_SCHEMA);
       this.#setState({ ...this.#state, rooms: payload.rooms });
     } catch {
       this.#setState({
@@ -179,7 +181,7 @@ export class DashboardStore {
         });
         return;
       }
-      const payload = await readJson(response, isSettingsEnvelope);
+      const payload = await readJson(response, SETTINGS_ENVELOPE_SCHEMA);
       this.#setState({ ...this.#state, settings: payload.settings });
     } catch {
       this.#setState({
@@ -210,7 +212,7 @@ export class DashboardStore {
         });
         return false;
       }
-      const payload = await readJson(response, isSettingsEnvelope);
+      const payload = await readJson(response, SETTINGS_ENVELOPE_SCHEMA);
       this.#setState({
         ...this.#state,
         settings: payload.settings,
@@ -247,7 +249,7 @@ export class DashboardStore {
           error: extractErrorMessage(text, response.status),
         };
       }
-      const payload = await readJson(response, isProviderModelsResponse);
+      const payload = await readJson(response, PROVIDER_MODELS_RESPONSE_SCHEMA);
       return { models: payload.models, error: null };
     } catch {
       return {
@@ -309,7 +311,7 @@ export class DashboardStore {
         });
         return null;
       }
-      const payload = await readJson(response, isRoomEnvelope);
+      const payload = await readJson(response, ROOM_ENVELOPE_SCHEMA);
       this.#setState({ ...this.#state, isCreatingRoom: false });
       await this.loadRooms();
       this.selectRoom(payload.room.code);
@@ -343,7 +345,7 @@ export class DashboardStore {
         });
         return null;
       }
-      const payload = await readJson(response, isRoomEnvelope);
+      const payload = await readJson(response, ROOM_ENVELOPE_SCHEMA);
       await this.loadRooms();
       return payload.room;
     } catch {
@@ -373,7 +375,7 @@ export class DashboardStore {
         });
         return false;
       }
-      const payload = await readJson(response, isRoomEnvelope);
+      const payload = await readJson(response, ROOM_ENVELOPE_SCHEMA);
       this.#mergeRoom(payload.room);
       return true;
     } catch {
@@ -427,7 +429,7 @@ export class DashboardStore {
         });
         return null;
       }
-      const payload = await readJson(response, isWorkspaceFilesResponse);
+      const payload = await readJson(response, WORKSPACE_FILES_RESPONSE_SCHEMA);
       return payload.files;
     } catch {
       this.#setState({
@@ -500,7 +502,7 @@ export class DashboardStore {
         this.#setState({ ...this.#state, errorMessage: `${verb} failed.` });
         return;
       }
-      const payload = await readJson(response, isRoomStateResponse);
+      const payload = await readJson(response, ROOM_STATE_RESPONSE_SCHEMA);
       const room = this.#state.rooms.find(
         (candidate) => candidate.code === roomCode,
       );
@@ -708,9 +710,9 @@ function mapReport(
 function extractErrorMessage(body: string, status: number): string {
   if (body !== "") {
     try {
-      const parsed: unknown = JSON.parse(body);
-      if (isErrorBody(parsed) && parsed.error !== "") {
-        return parsed.error;
+      const parsed = ERROR_BODY_SCHEMA.safeParse(JSON.parse(body));
+      if (parsed.success && parsed.data.error !== "") {
+        return parsed.data.error;
       }
     } catch {
       return body;

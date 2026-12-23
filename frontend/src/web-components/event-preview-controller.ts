@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 import { BACKEND_BASE_URL } from "#config";
-import { isRoomEventEnvelope, type RoomEvent } from "#types";
+import { ROOM_EVENT_ENVELOPE_SCHEMA, type RoomEvent } from "#types";
 
 /** Every event fetched so far, by id, shared by all previews. */
 const EVENT_CACHE = new Map<number, RoomEvent>();
@@ -43,9 +43,10 @@ export class EventPreviewController implements ReactiveController {
       );
       if (response.ok) {
         const payload: unknown = await response.json();
-        if (isRoomEventEnvelope(payload)) {
-          EVENT_CACHE.set(id, payload.event);
-          this.event = payload.event;
+        const parsed = ROOM_EVENT_ENVELOPE_SCHEMA.safeParse(payload);
+        if (parsed.success) {
+          EVENT_CACHE.set(id, parsed.data.event);
+          this.event = parsed.data.event;
         }
       }
     } catch {

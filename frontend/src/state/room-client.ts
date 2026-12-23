@@ -1,5 +1,5 @@
 import { BACKEND_BASE_URL, RECONNECT_DELAYS_MS } from "#config";
-import { isWsEvent, type WsEvent } from "#types";
+import { WS_EVENT_SCHEMA, type WsEvent } from "#types";
 import { sleep } from "#utils";
 
 type ConnectedHandler = () => void;
@@ -123,8 +123,9 @@ export class RoomClient {
     } catch {
       parsed = null;
     }
-    if (isWsEvent(parsed)) {
-      this.#callbacks.onEvent(parsed);
+    const event = WS_EVENT_SCHEMA.safeParse(parsed);
+    if (event.success) {
+      this.#callbacks.onEvent(event.data);
     } else {
       this.#callbacks.onError("Failed to parse event payload.");
     }

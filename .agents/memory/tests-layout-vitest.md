@@ -22,9 +22,6 @@ Tests must pass locally before any push.
 
 ## In vemium
 
-The frontend has no Vitest tests, as on main (Deno had none either). CI
-still runs `vp test`, and `vite.config.ts` sets
-`test: { passWithNoTests: true }` so it passes until the first test lands;
-Rust tests live under `backend/`. Add Vitest tests next to the code when a
-change brings testable TS logic, such as the cron parser in
-`cron-picker.ts`.
+`frontend/tests/types.test.ts` checks the Zod schemas of `#types` through the
+alias. Unit tests next to the code are still welcome for new TS logic, such
+as the cron parser in `cron-picker.ts`. Rust tests live under `backend/`.

@@ -958,6 +958,11 @@ const nodeRules: DummyRuleMap = {
 export const projectOverrides: OxlintOverride[] = [
   // Node code, loaded by Vite and Oxlint through its default export.
   { files: ["vite.config.ts", "scripts/**"], rules: nodeRules },
+  // Zod derives types from schemas.
+  {
+    files: ["src/types/schema-types.ts"],
+    rules: { "explicit-types/no-typeof-type": "off" },
+  },
 ];
 
 /**
