@@ -440,6 +440,36 @@ const READONLY_TYPE_NAMES: Set<string> = new Set<string>([
   "ReadonlySet",
 ]);
 
+/**
+ * Whether a name is a `Readonly*` collection type, bare or written as
+ * `globalThis.ReadonlyArray`.
+ */
+function isReadonlyTypeName(
+  name: TSESTree.EntityName | TSESTree.Expression,
+): boolean {
+  if (name.type === AST_NODE_TYPES.Identifier) {
+    return READONLY_TYPE_NAMES.has(name.name);
+  }
+  if (
+    name.type === AST_NODE_TYPES.TSQualifiedName ||
+    name.type === AST_NODE_TYPES.MemberExpression
+  ) {
+    const right =
+      name.type === AST_NODE_TYPES.TSQualifiedName ? name.right : name.property;
+    return (
+      (name.type === AST_NODE_TYPES.TSQualifiedName
+        ? name.left.type === AST_NODE_TYPES.Identifier &&
+          name.left.name === "globalThis"
+        : !name.computed &&
+          name.object.type === AST_NODE_TYPES.Identifier &&
+          name.object.name === "globalThis") &&
+      right.type === AST_NODE_TYPES.Identifier &&
+      READONLY_TYPE_NAMES.has(right.name)
+    );
+  }
+  return false;
+}
+
 /** `restricted-types` - bans the `readonly` modifier, operator, and `Readonly*` collections. */
 const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
@@ -458,6 +488,13 @@ const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
         context.report({ node, messageId: "readonly" });
       }
     };
+    const checkHeritage = (
+      node: TSESTree.TSClassImplements | TSESTree.TSInterfaceHeritage,
+    ): void => {
+      if (isReadonlyTypeName(node.expression)) {
+        context.report({ node, messageId: "readonlyType" });
+      }
+    };
     return {
       PropertyDefinition: checkModifier,
       TSIndexSignature: checkModifier,
@@ -469,13 +506,12 @@ const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
         }
       },
       TSTypeReference: (node: TSESTree.TSTypeReference): void => {
-        if (
-          node.typeName.type === AST_NODE_TYPES.Identifier &&
-          READONLY_TYPE_NAMES.has(node.typeName.name)
-        ) {
+        if (isReadonlyTypeName(node.typeName)) {
           context.report({ node, messageId: "readonlyType" });
         }
       },
+      TSInterfaceHeritage: checkHeritage,
+      TSClassImplements: checkHeritage,
     };
   },
 };
