@@ -428,13 +428,24 @@ type ReadonlyNode =
   | TSESTree.TSParameterProperty
   | TSESTree.TSPropertySignature;
 
-/** `restricted-types` - bans the `readonly` modifier and type operator. */
+/** Type names that stand for the `readonly` type operator on a collection. */
+const READONLY_TYPE_NAMES: Set<string> = new Set<string>([
+  "ReadonlyArray",
+  "ReadonlyMap",
+  "ReadonlySet",
+]);
+
+/** `restricted-types` - bans the `readonly` modifier, operator, and `Readonly*` collections. */
 const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
     type: "suggestion",
     docs: { description: "Disallow the readonly keyword" },
     schema: [],
-    messages: { readonly: "Do not use the readonly keyword." },
+    messages: {
+      readonly: "Do not use the readonly keyword.",
+      readonlyType:
+        "Use `T[]`, `Map`, or `Set` instead of the Readonly collection types.",
+    },
   },
   create: (context) => {
     const checkModifier = (node: ReadonlyNode): void => {
@@ -450,6 +461,14 @@ const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
       TSTypeOperator: (node: TSESTree.TSTypeOperator): void => {
         if (node.operator === "readonly") {
           context.report({ node, messageId: "readonly" });
+        }
+      },
+      TSTypeReference: (node: TSESTree.TSTypeReference): void => {
+        if (
+          node.typeName.type === AST_NODE_TYPES.Identifier &&
+          READONLY_TYPE_NAMES.has(node.typeName.name)
+        ) {
+          context.report({ node, messageId: "readonlyType" });
         }
       },
     };
