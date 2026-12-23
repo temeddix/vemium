@@ -5,7 +5,7 @@
  * explicit-types template), and ports of hugoalh's `no-modifier-private`,
  * `no-duplicate-interfaces`, `no-duplicate-typeofs`, `no-duplicate-types`,
  * `no-empty-yield`, `no-nan`, `no-unsafe-number`, and `no-useless-continue`,
- * copied from eslint-plugin-import-structure's scripts.
+ * plus `restricted-types`, copied from eslint-plugin-import-structure's scripts.
  * `no-enum` is `explicit-types/no-enum`; the other hugoalh rules map to
  * Oxlint built-ins in `configs.project`.
  *
@@ -276,7 +276,7 @@ const noModifierPrivateRule: RuleDefinition<ProjectRuleTypes> = {
 // copied from eslint-plugin-import-structure's scripts with the same behavior.
 
 /** The globals `no-nan` sees through, as in `globalThis.Number.NaN`. */
-const GLOBAL_NAMES: ReadonlySet<string> = new Set<string>([
+const GLOBAL_NAMES: Set<string> = new Set<string>([
   "globalThis",
   "self",
   "window",
@@ -421,6 +421,41 @@ const noNanRule: RuleDefinition<ProjectRuleTypes> = {
   }),
 };
 
+/** A node that may carry a `readonly` modifier. */
+type ReadonlyNode =
+  | TSESTree.PropertyDefinition
+  | TSESTree.TSIndexSignature
+  | TSESTree.TSParameterProperty
+  | TSESTree.TSPropertySignature;
+
+/** `restricted-types` - bans the `readonly` modifier and type operator. */
+const restrictedTypesRule: RuleDefinition<ProjectRuleTypes> = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "Disallow the readonly keyword" },
+    schema: [],
+    messages: { readonly: "Do not use the readonly keyword." },
+  },
+  create: (context) => {
+    const checkModifier = (node: ReadonlyNode): void => {
+      if (node.readonly) {
+        context.report({ node, messageId: "readonly" });
+      }
+    };
+    return {
+      PropertyDefinition: checkModifier,
+      TSIndexSignature: checkModifier,
+      TSParameterProperty: checkModifier,
+      TSPropertySignature: checkModifier,
+      TSTypeOperator: (node: TSESTree.TSTypeOperator): void => {
+        if (node.operator === "readonly") {
+          context.report({ node, messageId: "readonly" });
+        }
+      },
+    };
+  },
+};
+
 /** `no-unsafe-number` - a number literal outside the safe integer range. */
 const noUnsafeNumberRule: RuleDefinition<ProjectRuleTypes> = {
   meta: {
@@ -517,7 +552,7 @@ const noUselessContinueRule: RuleDefinition<ProjectRuleTypes> = {
 };
 
 /** Node keys that say where a node is, not what it is, in ESLint and Oxlint. */
-const POSITION_KEYS: ReadonlySet<string> = new Set<string>([
+const POSITION_KEYS: Set<string> = new Set<string>([
   "parent",
   "range",
   "loc",
@@ -526,7 +561,7 @@ const POSITION_KEYS: ReadonlySet<string> = new Set<string>([
 ]);
 
 /** Node types whose member lists mean the same in any order. */
-const UNORDERED_TYPES: ReadonlySet<string> = new Set<string>([
+const UNORDERED_TYPES: Set<string> = new Set<string>([
   "TSInterfaceBody",
   "TSTypeLiteral",
   "TSUnionType",
@@ -714,6 +749,7 @@ const rules: DummyRuleMap = {
   "project/no-nan": "error",
   "project/no-unsafe-number": "error",
   "project/no-useless-continue": "error",
+  "project/restricted-types": "error",
   "project/prefer-ascii": "error",
 
   // Option tweaks on rules the categories in `vite.config.ts` turn on.
@@ -795,9 +831,8 @@ const rules: DummyRuleMap = {
   "object-shorthand": "off",
   // Collides with `project/no-modifier-private`: no access modifiers.
   "typescript/explicit-member-accessibility": "off",
-  // Collides with the house style, which writes no `readonly`.
+  // `restricted-types` bans `readonly`, which these would ask for.
   "typescript/prefer-readonly": "off",
-  // Collides with the house style, which writes no `readonly`.
   "typescript/prefer-readonly-parameter-types": "off",
   // Collides with `explicit-types/no-index-signatures`/`no-utility-types`.
   "typescript/consistent-indexed-object-style": "off",
@@ -918,6 +953,7 @@ export const projectLint = {
     "no-nan": noNanRule,
     "no-unsafe-number": noUnsafeNumberRule,
     "no-useless-continue": noUselessContinueRule,
+    "restricted-types": restrictedTypesRule,
     "prefer-ascii": preferAsciiRule,
   },
   configs: { project: { rules } },
