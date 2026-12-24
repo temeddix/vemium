@@ -1,2 +1,7 @@
 allowBuilds:
   esbuild@0.28.2: true
+minimumReleaseAgeExclude:
+  - eslint-plugin-explicit-types
+  - eslint-plugin-functions-robust
+  - eslint-plugin-import-structure
+  - eslint-plugin-lit-robust
