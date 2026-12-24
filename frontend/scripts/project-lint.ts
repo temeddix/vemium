@@ -108,17 +108,17 @@ const noAssetImportsRule: RuleDefinition<ProjectRuleTypes> = {
     },
   },
   create: (context) => {
-    function checkSource(source: TSESTree.StringLiteral): void {
+    const checkSource = (source: TSESTree.StringLiteral): void => {
       if (isAssetSource(source.value)) {
         context.report({ node: source, messageId: "extension" });
       }
-    }
-    function checkDeclaration(
+    };
+    const checkDeclaration = (
       node:
         | TSESTree.ImportDeclaration
         | TSESTree.ExportNamedDeclaration
         | TSESTree.ExportAllDeclaration,
-    ): void {
+    ): void => {
       if (node.source === null) {
         return;
       }
@@ -126,7 +126,7 @@ const noAssetImportsRule: RuleDefinition<ProjectRuleTypes> = {
       if (node.attributes.length > 0) {
         context.report({ node, messageId: "attributes" });
       }
-    }
+    };
     return {
       ImportDeclaration: checkDeclaration,
       ExportNamedDeclaration: checkDeclaration,
@@ -589,7 +589,7 @@ const noUselessContinueRule: RuleDefinition<ProjectRuleTypes> = {
     },
   },
   create: (context) => {
-    function check(node: LoopStatement): void {
+    const check = (node: LoopStatement): void => {
       const found = trailingContinue(node);
       if (found !== null) {
         context.report({
@@ -600,7 +600,7 @@ const noUselessContinueRule: RuleDefinition<ProjectRuleTypes> = {
             : {}),
         });
       }
-    }
+    };
     return {
       DoWhileStatement: check,
       ForInStatement: check,
@@ -732,7 +732,7 @@ const noDuplicateInterfacesRule: RuleDefinition<ProjectRuleTypes> = {
     },
   },
   create: (context) => {
-    function check(statements: TSESTree.Node[]): void {
+    const check = (statements: TSESTree.Node[]): void => {
       const nodes = declarationsOf(statements, isInterface);
       for (const node of duplicateGroups(nodes, interfaceShape).flat()) {
         context.report({ node, messageId: "sameShape" });
@@ -747,7 +747,7 @@ const noDuplicateInterfacesRule: RuleDefinition<ProjectRuleTypes> = {
           data: { name: node.id.name },
         });
       }
-    }
+    };
     return {
       BlockStatement: (node: TSESTree.BlockStatement): void => {
         check(node.body);
@@ -773,14 +773,14 @@ const noDuplicateTypesRule: RuleDefinition<ProjectRuleTypes> = {
     },
   },
   create: (context) => {
-    function check(statements: TSESTree.Node[]): void {
+    const check = (statements: TSESTree.Node[]): void => {
       const nodes = declarationsOf(statements, isTypeAlias);
       for (const node of duplicateGroups(nodes, (each) =>
         serialize(each.typeAnnotation),
       ).flat()) {
         context.report({ node, messageId: "sameShape" });
       }
-    }
+    };
     return {
       BlockStatement: (node: TSESTree.BlockStatement): void => {
         check(node.body);
