@@ -33,7 +33,7 @@ export default defineConfig({
       "eslint-plugin-explicit-types",
       "eslint-plugin-functions-robust",
       "eslint-plugin-import-structure",
-      "eslint-plugin-lit-robust",
+      "eslint-plugin-lit-robust/typed",
       "./scripts/project-lint.ts",
     ],
     categories: {

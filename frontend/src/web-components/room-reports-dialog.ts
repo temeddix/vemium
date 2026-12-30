@@ -123,16 +123,16 @@ export class RoomReportsDialogElement extends LitElement {
   #renderStatus(report: ReportBuffer): TemplateResult {
     if (report.completedAt === null) {
       return html`
-        <wa-badge size="small">streaming</wa-badge>
+        <wa-badge>streaming</wa-badge>
       `;
     }
     if (!report.success) {
       return html`
-        <wa-badge size="small">failed</wa-badge>
+        <wa-badge>failed</wa-badge>
       `;
     }
     return html`
-      <wa-badge size="small">done</wa-badge>
+      <wa-badge>done</wa-badge>
     `;
   }
 }
