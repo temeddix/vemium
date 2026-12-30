@@ -29,8 +29,8 @@
     "esbuild": "^0.28.2",
     "eslint-plugin-explicit-types": "^0.11.0",
     "eslint-plugin-functions-robust": "^0.4.0",
-    "eslint-plugin-import-structure": "^0.13.1",
-    "eslint-plugin-lit-robust": "^0.15.0",
+    "eslint-plugin-import-structure": "^0.15.0",
+    "eslint-plugin-lit-robust": "^0.16.0",
     "lit-analyzer": "^2.0.3",
     "typescript-6": "npm:typescript@^6.0.3",
     "vite-plus": "^1.3.0"

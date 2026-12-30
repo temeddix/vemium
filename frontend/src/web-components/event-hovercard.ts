@@ -122,7 +122,6 @@ export class EventHovercardElement extends LitElement {
         arrow
         ?active="${this.active}"
         distance="8"
-        strategy="fixed"
       >
         <div class="card">${card}</div>
       </wa-popup>
