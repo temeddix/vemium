@@ -36,7 +36,6 @@ package names (for example `vp pm approve-builds esbuild`), because a clean
 `vp install --frozen-lockfile` fails with `ERR_PNPM_IGNORED_BUILDS` without it.
 
 - `vp fmt` formats; `vp check` checks formatting, lint, and types.
-- `vp run lit-check` checks the Lit templates.
 - `vp test` runs the Vitest tests.
 - `vp build` writes the bundle to `dist/js/bundle.js`.
 

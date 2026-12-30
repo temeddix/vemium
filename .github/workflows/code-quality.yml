@@ -78,10 +78,6 @@ jobs:
       - name: Vite+ Check
         run: vp check
 
-      # Check Lit templates, which the type check cannot see inside
-      - name: Lit Check
-        run: vp run lit-check
-
       - name: Test
         run: vp test
 

@@ -14,7 +14,7 @@ Decided 2026-10-14.
   `vp test tests` runs just these ([[imports-aliases-barrels]]).
 - **No in-source tests** (`import.meta.vitest`).
 - **`scripts/` gets no tests** (2026-10-15): it is repo tooling, not
-  production code (`project-lint.ts`, `decorators.ts`, `lit-check.ts`).
+  production code (`project-lint.ts`, `decorators.ts`).
 - Test files follow every lint rule; no relaxed overrides for tests.
 
 A change must keep every existing test case; a dropped case is lost coverage.

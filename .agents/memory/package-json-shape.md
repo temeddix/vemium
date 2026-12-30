@@ -22,8 +22,8 @@ leaves entry order alone; never reorder them casually.
 - **`dependencies`** = what ships in the app bundle (`lit`, Web Awesome,
   charts).
 - **`devDependencies`** = everything else: `vite-plus`, the
-  `eslint-plugin-*` packages, `esbuild`, `lit-analyzer`,
-  `typescript-6`, `@types/node` (for `scripts/` only; the browser tsconfig
+  `eslint-plugin-*` packages, `esbuild`,
+  `@types/node` (for `scripts/` only; the browser tsconfig
   never loads Node types), and type-only packages such as
   `@eslint/core` and `@typescript-eslint/types` that `scripts/` imports for
   its types.
