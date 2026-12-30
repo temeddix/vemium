@@ -37,8 +37,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint-plugin-explicit-types:
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.12.0
+        version: 0.12.0
       eslint-plugin-functions-robust:
         specifier: ^0.4.0
         version: 0.4.0
@@ -1498,8 +1498,8 @@ packages:
     resolution: {integrity: sha512-vbRorB5FUQWvla16U8R/qgaFIya2qGzwDrNmCZuYKrbdSUMG6I1ZCGQRefkRVhuOkIGVne7BQ35DSfo1qvJqFg==}
     engines: {node: '>=0.8.0'}
 
-  eslint-plugin-explicit-types@0.11.0:
-    resolution: {integrity: sha512-VSAz0k1U9uMOgoQUHyZUQ47PPkzmX7bnVDjmRAQdd2GdQnzrLjzHRxjyMB0Xtcxn667HE0skFdjrHvgsTa9wDg==}
+  eslint-plugin-explicit-types@0.12.0:
+    resolution: {integrity: sha512-X67l/2fMptbR40Tpdwkiu3OAppfGLbv53kUeI0ZPQYk6xGWBFCyThH+fDiRxniATBJ2RJiqsdaNbNQosxBxg6g==}
     engines: {node: '>=22.18'}
     peerDependencies:
       eslint: '>=9'
@@ -3027,7 +3027,7 @@ snapshots:
 
   escape-string-regexp@1.0.5: {}
 
-  eslint-plugin-explicit-types@0.11.0:
+  eslint-plugin-explicit-types@0.12.0:
     dependencies:
       '@eslint/core': 0.17.0
 
