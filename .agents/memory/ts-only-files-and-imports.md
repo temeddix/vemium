@@ -58,4 +58,4 @@ import { scenes } from "#data/scenes";                 // yes: scenes.ts
 - **Reading a file is not importing it.** `readFileSync` + `JSON.parse` is
   fine in tooling and tests.
 - **A tool's entry:** prefer the package entry over a `.js` subpath, or
-  spawn the package's bin ([[lit-analyzer-ts6]]).
+  spawn the package's bin.

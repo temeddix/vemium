@@ -7,9 +7,7 @@ description: Node.js (no engines in apps; images pin 24) with Vite+ (vp) and pnp
 - **Runtime:** Node.js. App repos have no `engines` field (user decision
   2026-10-18): the container or runner image decides the version, so the
   Containerfile base image (`node:24-alpine`) and CI's `node-version: "24"`
-  are the pins. `vp run lit-check` runs
-  `vp node scripts/lit-check.ts`, which needs Node 22.18+ (unflagged type
-  stripping and `module.registerHooks`); Node 24 satisfies it. Without
+  are the pins. Without
   `engines` or a `.node-version`, local `vp` uses its default Node
   (`vp env default`).
 - **Bun is not supported** (dropped 2026-10-15). No Bun CI legs, docs, or
@@ -46,7 +44,7 @@ The target is a short `vite.config.ts`, around 30 lines (not strict).
 | `vp dev`             | Vite dev server (apps)                                      |
 | `vp install`         | install; CI uses `--frozen-lockfile`; never another manager |
 
-`vp check`, `vp test`, `vp run lit-check`, and `vp build` must all pass
+`vp check`, `vp test`, and `vp build` must all pass
 before any push. CI installs the toolchain with `voidzero-dev/setup-vp`.
 
 ## Gotchas
